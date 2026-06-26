@@ -1,11 +1,5 @@
-import LandingPage from './pages/LandingPage.jsx'
+import AppRoutes from "./routes/AppRoutes";
 
-const App = () => {
-  return (
-    <div className="app-shell">
-      <LandingPage />
-    </div>
-  )
+export default function App() {
+  return <AppRoutes />;
 }
-
-export default App
