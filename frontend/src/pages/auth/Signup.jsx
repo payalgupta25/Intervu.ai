@@ -20,17 +20,41 @@ export default function Signup() {
   const [password, setPassword] = useState("");
 
   const handleSignup = async () => {
-    const { error } = await supabase.auth.signUp({
+
+    if (!name.trim()) {
+      return toast.error("Name is required");
+    }
+
+    if (!email.trim()) {
+      return toast.error("Email is required");
+    }
+
+    if (password.length < 6) {
+      return toast.error("Password must be at least 6 characters");
+    }
+
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { full_name: name },
+        data: {
+          full_name: name,
+        },
       },
     });
 
+    console.log(data);
+    console.log(error);
+
     if (error) return toast.error(error.message);
 
-    toast.success("Account created! Check your email.");
+    if(!data.session){
+      toast.success("Check your email to confirm your account.");
+      navigate("/");
+      return;
+    }
+
+    toast.success("Account created!");
     navigate("/dashboard");
   };
 

@@ -8,7 +8,20 @@ import {
   LogOut,
 } from "lucide-react";
 
+import { supabase } from "../lib/supabaseClient";
+import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+
 export default function Home() {
+
+  const [fullName, setFullName] = useState("");
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    navigate("/");
+  };
+
   return (
     <div className="min-h-screen bg-black text-white flex overflow-hidden">
 
@@ -91,7 +104,7 @@ export default function Home() {
             </p>
           </div>
 
-          <button className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 px-5 py-3 rounded-xl text-red-400 hover:bg-red-500/20 transition">
+          <button onClick={handleLogout} className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 px-5 py-3 rounded-xl text-red-400 hover:bg-red-500/20 transition">
             <LogOut size={18} />
             Logout
           </button>
