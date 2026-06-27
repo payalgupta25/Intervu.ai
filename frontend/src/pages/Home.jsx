@@ -61,10 +61,13 @@ export default function Home() {
         </div>
 
         <div className="p-5 border-t border-green-500/10 space-y-2">
-          <button className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-zinc-900 text-zinc-300">
-            <User size={18} />
-            Profile
-          </button>
+        <button
+          onClick={() => navigate("/profile")}
+          className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-zinc-900 text-zinc-300"
+        >
+          <User size={18} />
+          Profile
+        </button>
 
           <button className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-zinc-900 text-zinc-300">
             <Settings size={18} />
