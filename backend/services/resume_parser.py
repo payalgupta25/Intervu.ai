@@ -1,16 +1,19 @@
 import fitz
 
 
-def extract_resume_text( pdf_path: str ) -> str:
+def extract_resume_text(
+    pdf_path: str
+) -> str:
 
     doc = fitz.open(pdf_path)
 
-    text = ""
+    pages = []
 
     for page in doc:
-
-        text += page.get_text()
+        pages.append(
+            page.get_text("text")
+        )
 
     doc.close()
 
-    return text.strip()
+    return "\n".join(pages).strip()
