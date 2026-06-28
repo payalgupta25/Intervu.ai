@@ -1,34 +1,14 @@
-# from fastapi import FastAPI
-# from routes.resume import router as resume_router
-
-
-# app = FastAPI()
-
-
-# app.include_router(
-#     resume_router
-# )
-
-
-# @app.get("/")
-# def home():
-
-#     return {
-#         "message": "Intervu Backend Running 🚀"
-#     }
-
-
-from services.resume_parser import extract_resume_text
-from services.resume_llm import generate_resume_json
-
+from fastapi import FastAPI
 from supabase import create_client
 from dotenv import load_dotenv
 
+from fastapi.middleware.cors import CORSMiddleware
+from services.resume_parser import extract_resume_text
+from services.resume_llm import generate_resume_json
+
 import tempfile
 import os
-import json
 
-from fastapi import FastAPI
 
 load_dotenv()
 
@@ -37,30 +17,33 @@ supabase = create_client(
     os.getenv("SUPABASE_SERVICE_ROLE_KEY")
 )
 
-from services.resume_parser import (
-    extract_resume_text
-)
 
-from services.resume_llm import (
-    generate_resume_json
-)
 
 
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+
+    allow_origins=[
+        "http://localhost:5173"
+    ],
+
+    allow_credentials=True,
+
+    allow_methods=["*"],
+
+    allow_headers=["*"],
+)
 
 
 @app.get("/")
 def home():
 
-    text = extract_resume_text(
-        "resume.pdf"
-    )
+    return {
+        "message": "Intervu Backend Running 🚀"
+    }
 
-    parsed_json = generate_resume_json(
-        text
-    )
 
-    return parsed_json
 
 
 @app.post("/parse-resume/{user_id}")
@@ -68,7 +51,7 @@ def parse_resume(user_id: str):
 
     try:
 
-        # Fetch metadata
+        # Fetch resume metadata
         response = (
             supabase
             .table("resume_metadata")
@@ -81,13 +64,15 @@ def parse_resume(user_id: str):
         resume = response.data
 
         if not resume:
+
             return {
+                "success": False,
                 "error": "Resume not found"
             }
 
         storage_path = resume["storage_path"]
 
-        # Download PDF bytes
+        # Download PDF from Supabase Storage
         pdf_bytes = (
             supabase
             .storage
@@ -95,13 +80,14 @@ def parse_resume(user_id: str):
             .download(storage_path)
         )
 
-        # Temporary file
+        # Create temporary file
         with tempfile.NamedTemporaryFile(
             delete=False,
             suffix=".pdf"
         ) as temp:
 
             temp.write(pdf_bytes)
+
             temp_path = temp.name
 
         # Extract text
@@ -109,20 +95,23 @@ def parse_resume(user_id: str):
             temp_path
         )
 
+        # Delete temporary file
         os.remove(temp_path)
 
-        # Generate JSON
+        # Generate structured JSON
         parsed_json = generate_resume_json(
             resume_text
         )
 
-        # Save everything
+        # Update database
         supabase.table(
             "resume_metadata"
         ).update({
 
             "resume_text": resume_text,
+
             "parsed_json": parsed_json,
+
             "parsed": True
 
         }).eq(
@@ -131,12 +120,23 @@ def parse_resume(user_id: str):
         ).execute()
 
         return {
+
             "success": True,
+
+            "message": "Resume parsed successfully",
+
             "parsed_json": parsed_json
+
         }
 
     except Exception as e:
 
+        print(e)
+
         return {
+
+            "success": False,
+
             "error": str(e)
+
         }

@@ -152,6 +152,22 @@ export default function Profile() {
         throw dbError;
       }
 
+      // Trigger backend parsing
+      const response = await fetch(
+        `http://127.0.0.1:8000/parse-resume/${user.id}`,
+        {
+          method: "POST",
+        }
+      );
+      
+      const result = await response.json();
+      
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.error || "Resume parsing failed"
+        );
+      }
+
       // Update UI immediately
       setResume({
         file_name: file.name,
