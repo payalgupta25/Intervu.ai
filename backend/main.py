@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from supabase import create_client
 from dotenv import load_dotenv
 
+from services.resume_embeddings import generate_embeddings
 from fastapi.middleware.cors import CORSMiddleware
 from services.resume_parser import extract_resume_text
 from services.resume_llm import generate_resume_json
@@ -102,6 +103,46 @@ def parse_resume(user_id: str):
         parsed_json = generate_resume_json(
             resume_text
         )
+
+        # Delete old embeddings
+        supabase.table(
+            "resume_embeddings"
+        ).delete().eq(
+            "user_id",
+            user_id
+        ).execute()
+
+
+        # Generate new embeddings
+        embeddings = generate_embeddings(
+            resume_text
+        )
+
+
+        # Prepare rows for DB
+        embedding_rows = []
+
+        for item in embeddings:
+        
+            embedding_rows.append({
+            
+                "user_id": user_id,
+
+                "chunk_index": item["chunk_index"],
+
+                "chunk_text": item["chunk_text"],
+
+                "embedding": item["embedding"]
+
+            })
+
+
+        # Insert into pgvector table
+        supabase.table(
+            "resume_embeddings"
+        ).insert(
+            embedding_rows
+        ).execute()
 
         # Update database
         supabase.table(

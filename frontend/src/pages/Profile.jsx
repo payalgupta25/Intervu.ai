@@ -272,21 +272,66 @@ export default function Profile() {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-black text-white px-8 py-12">
-      <div className="max-w-4xl mx-auto">
+return (
+  <div className="min-h-screen relative overflow-hidden bg-black text-white">
 
-        {/* Back Button */}
+    {/* Background Effects */}
+    <div className="absolute inset-0 overflow-hidden">
+
+      <div
+        className="
+        absolute
+        inset-0
+        opacity-[0.04]
+        bg-[linear-gradient(rgba(74,222,128,0.4)_1px,transparent_1px),linear-gradient(90deg,rgba(74,222,128,0.4)_1px,transparent_1px)]
+        bg-[size:50px_50px]
+        "
+      />
+
+      <div
+        className="
+        absolute
+        top-20
+        left-20
+        h-96
+        w-96
+        rounded-full
+        bg-green-500/10
+        blur-[120px]
+        animate-pulse
+        "
+      />
+
+      <div
+        className="
+        absolute
+        bottom-0
+        right-0
+        h-[500px]
+        w-[500px]
+        rounded-full
+        bg-emerald-500/10
+        blur-[150px]
+        animate-pulse
+        "
+      />
+    </div>
+
+    <div className="relative z-10 px-6 py-10 lg:px-12">
+
+      <div className="max-w-6xl mx-auto">
+
+        {/* Back */}
         <button
           onClick={() => navigate("/dashboard")}
           className="
-            flex
-            items-center
-            gap-2
-            text-zinc-400
-            hover:text-green-400
-            mb-8
-            transition
+          flex
+          items-center
+          gap-2
+          text-zinc-400
+          hover:text-green-400
+          transition
+          mb-8
           "
         >
           <ArrowLeft size={18} />
@@ -294,252 +339,439 @@ export default function Profile() {
         </button>
 
         {/* Header */}
-        <div className="mb-10">
-          <h1 className="text-5xl font-bold">
-            Your <span className="text-green-400">Profile</span>
+        <div className="mb-12">
+
+          <h1 className="text-6xl font-black tracking-tight">
+            Profile{" "}
+            <span className="text-green-400">
+              Settings
+            </span>
           </h1>
 
-          <p className="text-zinc-400 mt-3">
+          <p className="text-zinc-400 mt-4 text-lg">
             Personalize your interview experience.
           </p>
+
         </div>
 
-        {/* Card */}
-        <div className="bg-zinc-950 border border-green-500/10 rounded-3xl p-8 space-y-8">
+        {/* Top Section */}
+        <div className="grid lg:grid-cols-[300px_1fr] gap-8">
 
-          {/* Full Name */}
-          <div>
-            <label className="block mb-2 text-zinc-300">
-              Full Name
-            </label>
+          {/* Left Card */}
+          <div
+            className="
+            backdrop-blur-2xl
+            bg-white/[0.03]
+            border
+            border-green-500/20
+            rounded-[32px]
+            p-8
+            h-fit
+            shadow-[0_0_50px_rgba(74,222,128,0.08)]
+            "
+          >
 
-            <input
-              type="text"
-              value={user.user_metadata.full_name || ""}
-              disabled
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-zinc-500"
-            />
-          </div>
-
-          {/* Email */}
-          <div>
-            <label className="block mb-2 text-zinc-300">
-              Email
-            </label>
-
-            <input
-              type="text"
-              value={user.email || ""}
-              disabled
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-zinc-500"
-            />
-          </div>
-
-          {/* Github */}
-          <div>
-            <label className="block mb-2 text-zinc-300">
-              Github Username
-            </label>
-
-            <input
-              type="text"
-              value={githubUsername}
-              onChange={(e) => setGithubUsername(e.target.value)}
-              placeholder="payalgupta07"
+            <div
               className="
-                w-full
-                bg-zinc-900
-                border
-                border-zinc-800
-                rounded-xl
-                px-4
-                py-3
-                outline-none
-                focus:border-green-400
+              h-28
+              w-28
+              rounded-full
+              mx-auto
+              bg-gradient-to-br
+              from-green-300
+              to-green-600
+              flex
+              items-center
+              justify-center
+              text-4xl
+              font-black
+              text-black
+              shadow-[0_0_40px_rgba(74,222,128,0.4)]
               "
-            />
-          </div>
+            >
+              {user?.user_metadata?.full_name?.[0] || "U"}
+            </div>
 
-          {/* Roles */}
-          <div>
-            <h2 className="text-xl font-semibold mb-2">
-              Target Roles
+            <h2 className="text-2xl font-bold text-center mt-6">
+              {user?.user_metadata?.full_name}
             </h2>
 
-            <p className="text-sm text-zinc-500 mb-4">
-              Select up to 3 roles.
+            <p className="text-zinc-400 text-center mt-2 break-all">
+              {user?.email}
             </p>
 
-            <div className="grid md:grid-cols-3 gap-3">
-              {TARGET_ROLES.map((role) => (
-                <button
-                  key={role}
-                  onClick={() => toggleRole(role)}
-                  className={`
-                    rounded-xl
-                    py-3
-                    border
-                    transition
+            <div className="mt-8">
 
-                    ${
-                      selectedRoles.includes(role)
-                        ? "bg-green-400 text-black border-green-400"
-                        : "border-zinc-800 hover:border-green-400"
-                    }
-                  `}
-                >
-                  {role}
-                </button>
-              ))}
-            </div>
-          </div>
+              <div className="flex justify-between mb-2">
+                <span className="text-zinc-400">
+                  Profile Completion
+                </span>
 
-          {/* Resume */}
+                <span className="text-green-400">
+                  {selectedRoles.length * 25 + (githubUsername ? 25 : 0)}%
+                </span>
+              </div>
 
-          <div>
+              <div className="h-3 bg-zinc-900 rounded-full overflow-hidden">
 
-            <h2 className="text-xl font-semibold mb-4">
-              Resume
-            </h2>
-
-            {!resume ? (
-
-              <div className="border border-dashed border-zinc-700 rounded-2xl p-8 text-center">
-
-                <p className="text-zinc-400 mb-4">
-                  No resume uploaded yet
-                </p>
-
-                <input
-                  type="file"
-                  accept=".pdf"
-                  className="hidden"
-                  id="resume-upload"
-                  onChange={handleResumeUpload}
-                />
-
-                <label
-                  htmlFor="resume-upload"
+                <div
                   className="
-                    inline-block
-                    bg-green-400
-                    text-black
-                    px-6
-                    py-3
-                    rounded-xl
-                    font-bold
-                    cursor-pointer
-                    hover:bg-green-300
-                    transition
+                  h-full
+                  bg-gradient-to-r
+                  from-green-300
+                  to-green-500
+                  transition-all
+                  duration-500
                   "
-                >
-                  {uploadingResume
-                  ? "Uploading..."
-                  : "Upload Resume"}
-                </label>
+                  style={{
+                    width: `${
+                      selectedRoles.length * 25 +
+                      (githubUsername ? 25 : 0)
+                    }%`,
+                  }}
+                />
 
               </div>
 
-            ) : (
+            </div>
 
-              <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+          </div>
 
-                <h3 className="font-semibold text-lg">
-                  {resume.file_name}
-                </h3>
+          {/* Right */}
+          <div
+            className="
+            backdrop-blur-2xl
+            bg-white/[0.03]
+            border
+            border-green-500/20
+            rounded-[32px]
+            p-8
+            shadow-[0_0_50px_rgba(74,222,128,0.08)]
+            space-y-10
+            "
+          >
 
-                <p className="text-zinc-400 mt-2">
-                  Uploaded on{" "}
-                  {new Date(
-                    resume.uploaded_at
-                  ).toLocaleDateString()}
-                </p>
+            {/* Name */}
+            <div>
 
-                <div className="flex gap-4 mt-6">
+              <label className="block mb-3 text-zinc-300">
+                Full Name
+              </label>
+
+              <input
+                disabled
+                value={user.user_metadata.full_name || ""}
+                className="
+                w-full
+                bg-zinc-950
+                border
+                border-zinc-800
+                rounded-2xl
+                px-5
+                py-4
+                text-zinc-500
+                "
+              />
+
+            </div>
+
+            {/* Email */}
+            <div>
+
+              <label className="block mb-3 text-zinc-300">
+                Email
+              </label>
+
+              <input
+                disabled
+                value={user.email || ""}
+                className="
+                w-full
+                bg-zinc-950
+                border
+                border-zinc-800
+                rounded-2xl
+                px-5
+                py-4
+                text-zinc-500
+                "
+              />
+
+            </div>
+
+            {/* Github */}
+            <div>
+
+              <label className="block mb-3 text-zinc-300">
+                Github Username
+              </label>
+
+              <div
+                className="
+                bg-zinc-950
+                border
+                border-green-500/20
+                rounded-2xl
+                flex
+                items-center
+                px-5
+                py-4
+                "
+              >
+
+                <span className="text-green-400 mr-3">
+                  &gt;
+                </span>
+
+                <input
+                  value={githubUsername}
+                  onChange={(e) =>
+                    setGithubUsername(e.target.value)
+                  }
+                  placeholder="payalgupta07"
+                  className="
+                  w-full
+                  bg-transparent
+                  outline-none
+                  "
+                />
+
+              </div>
+
+            </div>
+
+            {/* Roles */}
+            <div>
+
+              <h2 className="text-2xl font-bold mb-2">
+                Target Roles
+              </h2>
+
+              <p className="text-zinc-500 mb-6">
+                Select up to 3 roles
+              </p>
+
+              <div className="grid md:grid-cols-3 gap-4">
+
+                {TARGET_ROLES.map((role) => (
 
                   <button
-                  onClick={handleViewResume}
-                    className="
-                      px-5 py-2
-                      rounded-xl
-                      border border-green-400
-                      text-green-400
-                    "
+                    key={role}
+                    onClick={() => toggleRole(role)}
+                    className={`
+                    rounded-2xl
+                    py-4
+                    transition-all
+                    duration-300
+                    border
+
+                    ${
+                      selectedRoles.includes(role)
+                        ? `
+                        bg-green-400
+                        text-black
+                        border-green-400
+                        shadow-[0_0_30px_rgba(74,222,128,0.4)]
+                        `
+                        : `
+                        bg-zinc-950
+                        border-zinc-800
+                        hover:border-green-400
+                        hover:-translate-y-1
+                        `
+                    }
+                    `}
                   >
-                    View
+                    {role}
                   </button>
+
+                ))}
+
+              </div>
+
+            </div>
+
+            {/* Resume */}
+            <div>
+
+              <h2 className="text-2xl font-bold mb-6">
+                Resume
+              </h2>
+
+              {!resume ? (
+
+                <div
+                  className="
+                  border-2
+                  border-dashed
+                  border-green-500/20
+                  rounded-3xl
+                  p-10
+                  text-center
+                  bg-zinc-950/50
+                  "
+                >
+
+                  <p className="text-zinc-400 mb-6">
+                    No resume uploaded yet
+                  </p>
 
                   <input
                     type="file"
                     accept=".pdf"
                     className="hidden"
-                    id="resume-replace"
+                    id="resume-upload"
                     onChange={handleResumeUpload}
                   />
 
                   <label
-                    htmlFor="resume-replace"
+                    htmlFor="resume-upload"
                     className="
-                      px-5 py-2
-                      rounded-xl
-                      bg-green-400
-                      text-black
-                      cursor-pointer
-                      hover:bg-green-300
-                      transition
+                    inline-flex
+                    items-center
+                    justify-center
+                    px-8
+                    py-4
+                    rounded-2xl
+                    bg-green-400
+                    text-black
+                    font-bold
+                    cursor-pointer
+                    hover:scale-105
+                    transition
                     "
                   >
-                    Replace
+                    {uploadingResume
+                      ? "Uploading..."
+                      : "Upload Resume"}
                   </label>
-
-                  <button
-                    onClick={handleDeleteResume}
-                    className="
-                      px-5 py-2
-                      rounded-xl
-                      bg-red-500/20
-                      text-red-400
-                      hover:bg-red-500/30
-                      transition
-                    "
-                  >
-                    Delete
-                  </button>
 
                 </div>
 
-              </div>
+              ) : (
 
-            )}
+                <div
+                  className="
+                  bg-zinc-950
+                  border
+                  border-green-500/20
+                  rounded-3xl
+                  p-8
+                  "
+                >
+
+                  <h3 className="text-xl font-bold">
+                    {resume.file_name}
+                  </h3>
+
+                  <p className="text-zinc-400 mt-3">
+                    Uploaded on{" "}
+                    {new Date(
+                      resume.uploaded_at
+                    ).toLocaleDateString()}
+                  </p>
+
+                  <div className="flex gap-4 mt-8 flex-wrap">
+
+                    <button
+                      onClick={handleViewResume}
+                      className="
+                      px-6
+                      py-3
+                      rounded-2xl
+                      border
+                      border-green-400
+                      text-green-400
+                      hover:bg-green-400
+                      hover:text-black
+                      transition
+                      "
+                    >
+                      View
+                    </button>
+
+                    <input
+                      type="file"
+                      accept=".pdf"
+                      className="hidden"
+                      id="resume-replace"
+                      onChange={handleResumeUpload}
+                    />
+
+                    <label
+                      htmlFor="resume-replace"
+                      className="
+                      px-6
+                      py-3
+                      rounded-2xl
+                      bg-green-400
+                      text-black
+                      cursor-pointer
+                      hover:scale-105
+                      transition
+                      "
+                    >
+                      Replace
+                    </label>
+
+                    <button
+                      onClick={handleDeleteResume}
+                      className="
+                      px-6
+                      py-3
+                      rounded-2xl
+                      bg-red-500/10
+                      text-red-400
+                      hover:bg-red-500/20
+                      transition
+                      "
+                    >
+                      Delete
+                    </button>
+
+                  </div>
+
+                </div>
+
+              )}
+
+            </div>
+
+            {/* Save */}
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="
+              w-full
+              py-5
+              rounded-3xl
+              bg-gradient-to-r
+              from-green-300
+              to-green-500
+              text-black
+              font-black
+              text-lg
+              shadow-[0_0_40px_rgba(74,222,128,0.3)]
+              hover:scale-[1.01]
+              transition
+              disabled:opacity-50
+              disabled:cursor-not-allowed
+              "
+            >
+              {saving
+                ? "Saving..."
+                : "Save Changes"}
+            </button>
 
           </div>
 
-          {/* Save */}
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className={`
-              bg-green-400
-              text-black
-              font-bold
-              px-8
-              py-4
-              rounded-2xl
-              transition
-
-              ${
-                saving
-                  ? "opacity-50 cursor-not-allowed"
-                  : "hover:bg-green-300"
-              }
-            `}
-          >
-            {saving ? "Saving..." : "Save Changes"}
-          </button>
-
         </div>
+
       </div>
+
     </div>
-  );
+
+  </div>
+);
 }
 
