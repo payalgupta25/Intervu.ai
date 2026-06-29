@@ -4,11 +4,13 @@ import Signup from "../pages/auth/Signup";
 import Home from "../pages/Home";
 import ProtectedRoute from "../components/ProtectedRoute";
 import Profile from "../pages/Profile";
+import Start from "../pages/Start";
 
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Login />} />
+      <Route path="/" element={<Start />} />
+      <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route
         path="/dashboard"
