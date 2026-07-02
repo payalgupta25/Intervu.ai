@@ -5,6 +5,7 @@ import Home from "../pages/Home";
 import ProtectedRoute from "../components/ProtectedRoute";
 import Profile from "../pages/Profile";
 import Start from "../pages/Start";
+import RepoAnalyzer from "../pages/RepoAnalyzer";
 
 export default function AppRoutes() {
   return (
@@ -25,6 +26,14 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute>
             <Profile />
+          </ProtectedRoute>
+        }
+      />
+      <Route 
+        path="/repo/analyze"
+        element={
+          <ProtectedRoute>
+            <RepoAnalyzer />
           </ProtectedRoute>
         }
       />
