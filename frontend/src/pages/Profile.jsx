@@ -4,6 +4,8 @@ import toast from "react-hot-toast";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
+
 const TARGET_ROLES = [
   "Frontend Developer",
   "Backend Developer",
@@ -44,23 +46,26 @@ export default function Profile() {
         .from("profiles")
         .select("github_username, target_roles")
         .eq("id", user.id)
-        .single();
+        .limit(1);
 
       if (error) {
         console.error(error);
         return;
       }
 
-      setGithubUsername(data.github_username || "");
-      setSelectedRoles(data.target_roles || []);
+      const profile = data?.[0];
+      setGithubUsername(profile?.github_username || "");
+      setSelectedRoles(profile?.target_roles || []);
+
       const { data: resumeData } = await supabase
         .from("resume_metadata")
         .select("*")
         .eq("user_id", user.id)
-        .single();
+        .order("uploaded_at", { ascending: false })
+        .limit(1);
 
-      if (resumeData) {
-        setResume(resumeData);
+      if (resumeData?.[0]) {
+        setResume(resumeData[0]);
       }
     };
 
@@ -92,11 +97,11 @@ export default function Profile() {
 
     const { error } = await supabase
       .from("profiles")
-      .update({
+      .upsert({
+        id: user.id,
         github_username: githubUsername.trim(),
         target_roles: selectedRoles,
-      })
-      .eq("id", user.id);
+      });
 
     setSaving(false);
 
@@ -146,6 +151,8 @@ export default function Profile() {
           storage_path: filePath,
           file_size: file.size,
           parsed: false,
+        }, {
+          onConflict: "user_id",
         });
 
       if (dbError) {
@@ -154,7 +161,7 @@ export default function Profile() {
 
       // Trigger backend parsing
       const response = await fetch(
-        `http://127.0.0.1:8000/parse-resume/${user.id}`,
+        `${API_BASE}/parse-resume/${user.id}`,
         {
           method: "POST",
         }
@@ -174,7 +181,7 @@ export default function Profile() {
         storage_path: filePath,
         file_size: file.size,
         uploaded_at: new Date().toISOString(),
-        parsed: false,
+        parsed: true,
       });
 
       toast.success("Resume uploaded successfully!");

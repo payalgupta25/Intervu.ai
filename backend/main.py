@@ -17,11 +17,6 @@ import os
 
 load_dotenv()
 
-supabase = create_client(
-    os.getenv("SUPABASE_URL"),
-    os.getenv("SUPABASE_SERVICE_ROLE_KEY")
-)
-
 SUPABASE_URL = os.getenv("SUPABASE_URL")
  
 # Use the SERVICE_ROLE key on the backend (not the anon key) so we can
@@ -37,12 +32,12 @@ if not SUPABASE_URL or not SUPABASE_KEY:
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 app = FastAPI()
-app.include_router(questions_router)
 app.add_middleware(
     CORSMiddleware,
 
     allow_origins=[
-        "http://localhost:5173"
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
     ],
 
     allow_credentials=True,
@@ -51,6 +46,8 @@ app.add_middleware(
 
     allow_headers=["*"],
 )
+
+app.include_router(questions_router)
 
 app.include_router(
     github_router,
@@ -80,11 +77,12 @@ def parse_resume(user_id: str):
             .table("resume_metadata")
             .select("*")
             .eq("user_id", user_id)
-            .single()
+            .order("uploaded_at", desc=True)
+            .limit(1)
             .execute()
         )
 
-        resume = response.data
+        resume = response.data[0] if response.data else None
 
         if not resume:
 

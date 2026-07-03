@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import jsPDF from "jspdf";
 import "./Questionnaire.css";
 import { supabase } from "../lib/supabaseClient";
@@ -17,28 +17,34 @@ export default function Questionnaire() {
   const [expanded, setExpanded] = useState({});
   const [error, setError] = useState(null);
   const [user, setUser] = useState(null);
-
-    useEffect(() => {
-      const loadProfile = async () => {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();  
-        if (!user) return;  
-        setUser(user);  
-      };    
-      loadProfile();
-    }, []);
-    const userId = user?.id;
+  const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
-    fetchQuestions();
-  }, [userId]);
+    const loadProfile = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-  async function fetchQuestions() {
+      setUser(user || null);
+      setAuthLoading(false);
+    };
+
+    loadProfile();
+  }, []);
+
+  const userId = user?.id;
+
+  const fetchQuestions = useCallback(async (id = userId) => {
+    if (!id) return;
+
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/questions/${userId}`);
+      const res = await fetch(`${API_BASE}/questions/${id}`);
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || "Couldn't load questions");
+      }
       const data = await res.json();
       setCategories(data.categories || []);
       setTotal(data.total || 0);
@@ -52,14 +58,26 @@ export default function Questionnaire() {
           return first;
         });
       }
-    } catch (e) {
-      setError("Couldn't load questions. Is the backend running?");
+    } catch (err) {
+      setError(err.message || "Couldn't load questions. Is the backend running?");
     } finally {
       setLoading(false);
     }
-  }
+  }, [userId]);
+
+  useEffect(() => {
+    if (!authLoading && userId) {
+      const timer = setTimeout(() => fetchQuestions(userId), 0);
+      return () => clearTimeout(timer);
+    }
+  }, [authLoading, fetchQuestions, userId]);
 
   async function handleGenerate() {
+    if (!userId) {
+      setError("Please log in again before generating questions.");
+      return;
+    }
+
     setGenerating(true);
     setError(null);
     try {
@@ -72,7 +90,7 @@ export default function Questionnaire() {
         const err = await res.json();
         throw new Error(err.detail || "Generation failed");
       }
-      await fetchQuestions();
+      await fetchQuestions(userId);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -101,10 +119,10 @@ export default function Questionnaire() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
-      if (patch.reviewed !== undefined) {
-        fetchQuestions();
+      if (patch.reviewed === true) {
+        setReviewedTotal((prev) => Math.min(prev + 1, total));
       }
-    } catch (e) {
+    } catch {
       // silent fail, optimistic state stays; next fetch will reconcile
     }
   }
@@ -176,7 +194,7 @@ export default function Questionnaire() {
 
   const overallPct = total ? Math.round((reviewedTotal / total) * 100) : 0;
 
-  if (loading) {
+  if (authLoading || loading) {
     return <div className="qb-shell qb-loading">Loading question bank…</div>;
   }
 

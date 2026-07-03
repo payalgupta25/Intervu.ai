@@ -259,14 +259,13 @@
 .qb-flip-outer {
   perspective: 1200px;
   cursor: pointer;
-  min-height: 200px;
+  height: 220px;
 }
 
 .qb-flip-inner {
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 200px;
   transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
   transform-style: preserve-3d;
 }
@@ -286,6 +285,7 @@
   flex-direction: column;
   gap: 10px;
   background: var(--panel-alt);
+  overflow: hidden;
 }
 
 .qb-flip-front {
@@ -362,6 +362,7 @@
   color: #d8d8e2;
   margin: 0;
   overflow-y: auto;
+  padding-right: 4px;
 }
 
 .qb-confidence-row {

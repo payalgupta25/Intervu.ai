@@ -14,6 +14,14 @@ router = APIRouter(
 )
 
 
+def validate_user_id(user_id: str):
+    if not user_id or user_id == "undefined" or user_id == "null":
+        raise HTTPException(
+            status_code=400,
+            detail="Valid user_id is required",
+        )
+
+
 class GenerateRequest(BaseModel):
     user_id: str
 
@@ -31,6 +39,7 @@ class UpdateRequest(BaseModel):
 def generate_questions(payload: GenerateRequest):
 
     user_id = payload.user_id
+    validate_user_id(user_id)
 
     # Read parsed resume JSON
     result = (
@@ -38,24 +47,19 @@ def generate_questions(payload: GenerateRequest):
         .table("resume_data")
         .select("parsed_json")
         .eq("user_id", user_id)
-        .single()
+        .limit(1)
         .execute()
     )
 
-    print("RESULTTTT:")
-    print(result.data)
+    resume_data = result.data[0] if result.data else None
 
-    if not result.data:
+    if not resume_data:
         raise HTTPException(
             status_code=404,
-            detail="Resume not found",
+            detail="Upload and parse your resume before generating questions.",
         )
 
-    parsed_json = result.data.get("parsed_json")
-
-    print("PARSED JSON:")
-    print(parsed_json)
-    print(type(parsed_json))
+    parsed_json = resume_data.get("parsed_json")
 
     if not parsed_json:
         raise HTTPException(
@@ -100,6 +104,12 @@ def generate_questions(payload: GenerateRequest):
             "source_tag": q.get("source"),
         })
 
+    if not rows:
+        raise HTTPException(
+            status_code=500,
+            detail="Generated questions were empty",
+        )
+
     # Regenerate = wipe old questions
     supabase.table(
         "resume_questions"
@@ -122,6 +132,7 @@ def generate_questions(payload: GenerateRequest):
 
 @router.get("/{user_id}")
 def get_questions(user_id: str):
+    validate_user_id(user_id)
 
     result = (
         supabase
@@ -145,8 +156,6 @@ def get_questions(user_id: str):
         grouped[category].append(row)
 
     categories = []
-    print("RESULT:")
-    print(result.data)
 
     for category, questions in grouped.items():
 

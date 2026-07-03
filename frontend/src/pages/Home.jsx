@@ -1,7 +1,6 @@
 import {
   FileText,
   GitBranch,
-  Sparkles,
   History,
   Settings,
   User,
@@ -10,14 +9,30 @@ import {
 
 import { supabase } from "../lib/supabaseClient";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import RepoAnalyzer from "./RepoAnalyzer";
 
 export default function Home() {
 
-  const [fullName, setFullName] = useState("");
+  const [fullName, setFullName] = useState("there");
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const loadUser = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      const name =
+        user?.user_metadata?.full_name ||
+        user?.email?.split("@")[0] ||
+        "there";
+
+      setFullName(name);
+    };
+
+    loadUser();
+  }, []);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -101,7 +116,7 @@ export default function Home() {
           <div>
             <h2 className="text-2xl font-bold">
               Welcome back,{" "}
-              <span className="text-green-400">Payal 👋</span>
+              <span className="text-green-400">{fullName}</span>
             </h2>
 
             <p className="text-zinc-500 mt-1">

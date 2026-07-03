@@ -16,14 +16,33 @@ export default function Login() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = async () => {
+  const handleLogin = async (e) => {
+    e?.preventDefault();
+
+    if (!email.trim()) return toast.error("Email is required");
+    if (!password) return toast.error("Password is required");
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    setLoading(true);
+
     const { error } = await supabase.auth.signInWithPassword({
-      email,
+      email: normalizedEmail,
       password,
     });
 
-    if (error) return toast.error(error.message);
+    setLoading(false);
+
+    if (error) {
+      const message = error.message.toLowerCase().includes("email not confirmed")
+        ? "Please verify your email before logging in."
+        : error.message.toLowerCase().includes("invalid login credentials")
+        ? "Invalid email or password. If you just signed up, confirm your email first."
+        : error.message;
+      return toast.error(message);
+    }
 
     toast.success("Welcome back!");
     navigate("/dashboard");
@@ -98,7 +117,7 @@ export default function Login() {
         </div>
 
         {/* Form */}
-        <div className="space-y-5">
+        <form className="space-y-5" onSubmit={handleLogin}>
 
           <div>
             <label className="mb-2 block text-sm font-medium text-zinc-300">
@@ -129,12 +148,13 @@ export default function Login() {
           </div>
 
           <button
-            onClick={handleLogin}
+            type="submit"
+            disabled={loading}
             className="w-full rounded-xl bg-gradient-to-r from-green-400 to-emerald-500 py-3 font-bold text-black transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,197,94,0.5)]"
           >
-            Login
+            {loading ? "Logging in..." : "Login"}
           </button>
-        </div>
+        </form>
 
         {/* Footer */}
         <div className="mt-6 text-center text-zinc-400">

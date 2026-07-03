@@ -85,23 +85,6 @@ function useIntersection(ref, threshold = 0.15) {
   return visible;
 }
 
-function useCounter(target, duration = 1800, start = false) {
-  const [val, setVal] = useState(0);
-  useEffect(() => {
-    if (!start) return;
-    const steps = 60;
-    const inc = target / steps;
-    let current = 0;
-    const t = setInterval(() => {
-      current += inc;
-      if (current >= target) { setVal(target); clearInterval(t); }
-      else setVal(Math.round(current));
-    }, duration / steps);
-    return () => clearInterval(t);
-  }, [target, duration, start]);
-  return val;
-}
-
 /* ─── PARTICLES ─────────────────────────────────────────────────────────── */
 function Particles() {
     const canvasRef = useRef(null);
@@ -453,8 +436,6 @@ function FloatingBadge({ text, color, style }) {
 
 /* ─── MAIN COMPONENT ─────────────────────────────────────────────────────── */
 export default function Start() {
-  const statsRef = useRef(null);
-  const statsVisible = useIntersection(statsRef);
   const howRef = useRef(null);
   const howVisible = useIntersection(howRef);
 

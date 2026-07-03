@@ -18,8 +18,10 @@ export default function Signup() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSignup = async () => {
+  const handleSignup = async (e) => {
+    e?.preventDefault();
 
     if (!name.trim()) {
       return toast.error("Name is required");
@@ -33,24 +35,28 @@ export default function Signup() {
       return toast.error("Password must be at least 6 characters");
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
+
+    setLoading(true);
+
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: normalizedEmail,
       password,
       options: {
+        emailRedirectTo: `${window.location.origin}/login`,
         data: {
-          full_name: name,
+          full_name: name.trim(),
         },
       },
     });
 
-    console.log(data);
-    console.log(error);
+    setLoading(false);
 
     if (error) return toast.error(error.message);
 
     if(!data.session){
       toast.success("Check your email to confirm your account.");
-      navigate("/");
+      navigate("/login");
       return;
     }
 
@@ -127,7 +133,7 @@ export default function Signup() {
         </div>
 
         {/* Form */}
-        <div className="space-y-5">
+        <form className="space-y-5" onSubmit={handleSignup}>
 
           <div>
             <label className="mb-2 block text-sm font-medium text-zinc-300">
@@ -172,18 +178,19 @@ export default function Signup() {
           </div>
 
           <button
-            onClick={handleSignup}
+            type="submit"
+            disabled={loading}
             className="w-full rounded-xl bg-gradient-to-r from-green-400 to-emerald-500 py-3 font-bold text-black transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(34,197,94,0.5)]"
           >
-            Begin Your Journey →
+            {loading ? "Creating account..." : "Begin Your Journey →"}
           </button>
-        </div>
+        </form>
 
         {/* Footer */}
         <div className="mt-6 text-center text-zinc-400">
           Already have an account?{" "}
           <Link
-            to="/"
+            to="/login"
             className="font-semibold text-green-400 transition hover:text-green-300"
           >
             Login

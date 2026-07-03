@@ -33,7 +33,14 @@ export default function AppRoutes() {
         }
       />
 
-      <Route path="/questionnaire" element={<Questionnaire/>} />
+      <Route
+        path="/questionnaire"
+        element={
+          <ProtectedRoute>
+            <Questionnaire />
+          </ProtectedRoute>
+        }
+      />
 
       <Route 
         path="/repo/analyze"
