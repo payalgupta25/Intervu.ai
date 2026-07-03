@@ -215,6 +215,14 @@ export default function Profile() {
       if (dbError) {
         throw dbError;
       }
+      const { error: dbErrorr } = await supabase
+        .from("resume_data")
+        .delete()
+        .eq("user_id", user.id);
+
+      if (dbErrorr) {
+        throw dbErrorr;
+      }
 
       setResume(null);
 

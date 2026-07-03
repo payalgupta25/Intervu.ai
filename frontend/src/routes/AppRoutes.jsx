@@ -5,6 +5,7 @@ import Home from "../pages/Home";
 import ProtectedRoute from "../components/ProtectedRoute";
 import Profile from "../pages/Profile";
 import Start from "../pages/Start";
+import Questionnaire from "../pages/Questionnaire.jsx"
 
 export default function AppRoutes() {
   return (
@@ -28,6 +29,7 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route path="/questionnaire" element={<Questionnaire/>} />
     </Routes>
   );
 }

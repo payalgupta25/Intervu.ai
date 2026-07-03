@@ -1,7 +1,8 @@
 from fastapi import FastAPI
-from supabase import create_client
+from supabase import create_client, Client
 from dotenv import load_dotenv
 
+from routes.questions import router as questions_router
 from services.resume_embeddings import generate_embeddings
 from fastapi.middleware.cors import CORSMiddleware
 from services.resume_parser import extract_resume_text
@@ -18,10 +19,22 @@ supabase = create_client(
     os.getenv("SUPABASE_SERVICE_ROLE_KEY")
 )
 
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+ 
+# Use the SERVICE_ROLE key on the backend (not the anon key) so we can
+# read/write on behalf of users. Keep this out of the frontend entirely.
+SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
 
 
+if not SUPABASE_URL or not SUPABASE_KEY:
+    raise RuntimeError(
+        "SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY missing from .env"
+    )
+ 
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 app = FastAPI()
+app.include_router(questions_router)
 app.add_middleware(
     CORSMiddleware,
 
@@ -146,15 +159,18 @@ def parse_resume(user_id: str):
 
         # Update database
         supabase.table(
+            "resume_data"
+        ).upsert({
+            "user_id": user_id,
+            "resume_text": resume_text,
+            "parsed_json": parsed_json
+        }).execute()
+
+        # Mark metadata as parsed
+        supabase.table(
             "resume_metadata"
         ).update({
-
-            "resume_text": resume_text,
-
-            "parsed_json": parsed_json,
-
             "parsed": True
-
         }).eq(
             "user_id",
             user_id

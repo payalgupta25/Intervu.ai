@@ -152,7 +152,7 @@ export default function Home() {
                 with AI-generated feedback.
               </p>
 
-              <button className="mt-8 text-green-400 font-semibold">
+              <button onClick={() => {navigate("/questionnaire")}} className="mt-8 text-green-400 font-semibold">
                 Start Practice →
               </button>
             </div>
