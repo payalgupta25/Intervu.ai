@@ -11,6 +11,8 @@ import {
 import { supabase } from "../lib/supabaseClient";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import RepoAnalyzer from "./RepoAnalyzer";
 
 export default function Home() {
 
@@ -158,7 +160,7 @@ export default function Home() {
             </div>
 
             {/* Repo */}
-            <div className="group p-8 rounded-3xl bg-zinc-950 border border-green-500/10 hover:border-green-500/30 transition hover:-translate-y-2">
+            <Link to={'/repo/analyze'} className="group p-8 rounded-3xl bg-zinc-950 border border-green-500/10 hover:border-green-500/30 transition hover:-translate-y-2">
 
               <div className="w-16 h-16 rounded-2xl bg-green-500/10 flex items-center justify-center mb-6">
                 <GitBranch
@@ -180,21 +182,16 @@ export default function Home() {
               <button className="mt-8 text-green-400 font-semibold">
                 Analyze Repository →
               </button>
-            </div>
+            </Link>
 
             {/* PRO */}
             <div className="group p-8 rounded-3xl bg-gradient-to-br from-green-500/10 to-emerald-500/5 border border-green-500/20 hover:border-green-400 transition hover:-translate-y-2">
 
               <div className="w-16 h-16 rounded-2xl bg-green-500/10 flex items-center justify-center mb-6">
-                <Sparkles
-                  size={30}
-                  className="text-green-400"
-                />
+                
+                 
               </div>
 
-              <div className="inline-block mb-4 px-3 py-1 rounded-full bg-green-500/10 text-green-400 text-sm">
-                PREMIUM
-              </div>
 
               <h3 className="text-2xl font-bold mb-3">
                 Intervu Pro

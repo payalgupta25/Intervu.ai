@@ -5,7 +5,11 @@ import Home from "../pages/Home";
 import ProtectedRoute from "../components/ProtectedRoute";
 import Profile from "../pages/Profile";
 import Start from "../pages/Start";
+<<<<<<< HEAD
 import Questionnaire from "../pages/Questionnaire.jsx"
+=======
+import RepoAnalyzer from "../pages/RepoAnalyzer";
+>>>>>>> 8d55a4f878980ab5906d46914d8bfc6aa27803e8
 
 export default function AppRoutes() {
   return (
@@ -29,7 +33,17 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       />
+
       <Route path="/questionnaire" element={<Questionnaire/>} />
+
+      <Route 
+        path="/repo/analyze"
+        element={
+          <ProtectedRoute>
+            <RepoAnalyzer />
+          </ProtectedRoute>
+        }
+      />
     </Routes>
   );
 }

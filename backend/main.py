@@ -8,6 +8,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from services.resume_parser import extract_resume_text
 from services.resume_llm import generate_resume_json
 
+from routes.repo import router as github_router
+from services.github_service import clone_repo
+
 import tempfile
 import os
 
@@ -47,6 +50,12 @@ app.add_middleware(
     allow_methods=["*"],
 
     allow_headers=["*"],
+)
+
+app.include_router(
+    github_router,
+    prefix="/github",
+    tags=["github"]
 )
 
 
