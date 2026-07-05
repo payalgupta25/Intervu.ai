@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { Terminal } from "lucide-react";
 /* ─── DESIGN TOKENS ────────────────────────────────────────────────────────
 Palette
 --void       #06060A   page canvas
@@ -177,13 +178,14 @@ function Nav() {
       <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
         <div style={{
           width: 32, height: 32, borderRadius: 8,
-          background: "linear-gradient(135deg, #7C3AED, #06B6D4)",
           display: "flex", alignItems: "center", justifyContent: "center",
         }}>
-          <span style={{ color: "#fff", fontSize: 14, fontWeight: 700 }}>👩🏼‍💻</span>
+          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+              <Terminal size={16} className="text-emerald-400" />
+            </div>
         </div>
-        <span style={{ color: "#E8E8F0", fontWeight: 700, fontSize: 17, letterSpacing: "-0.02em" }}>
-          intervu<span style={{ color: "#7C3AED" }}>.ai</span>
+        <span className="text-emerald-400" style={{  fontWeight: 700, fontSize: 17, letterSpacing: "-0.02em" }}>
+          intervu<span className="text-emerald-400">.ai</span>
         </span>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: "2rem" }}>
@@ -204,14 +206,14 @@ function Nav() {
           fontSize: 14, cursor: "pointer", transition: "all 0.2s",
         }}
           onClick={() => navigate("/login")}
-          onMouseEnter={e => { e.target.style.borderColor = "#7C3AED"; e.target.style.color = "#9D5FFF"; }}
-          onMouseLeave={e => { e.target.style.borderColor = "#2E2E48"; e.target.style.color = "#E8E8F0"; }}
+          // onMouseEnter={e => { e.target.style.borderColor = "#7C3AED"; e.target.style.color = "#9D5FFF"; }}
+          // onMouseLeave={e => { e.target.style.borderColor = "#2E2E48"; e.target.style.color = "#E8E8F0"; }}
         >Log in</button>
         <button style={{
-            background: "linear-gradient(135deg, #7C3AED, #5B21B6)",
+            background: "linear-gradient(135deg, #3B82F6, #34D399)",
           border: "none", color: "#fff", padding: "8px 20px",
           borderRadius: 8, fontSize: 14, cursor: "pointer",
-          boxShadow: "0 0 20px rgba(124,58,237,0.4)",
+          boxShadow: "0 0 20px rgba(51,122,153,0.4)",
           transition: "all 0.2s",
         }}
         onClick={() => navigate("/signup")}
@@ -398,10 +400,10 @@ function Step({ num, title, desc, visible, delay }) {
     }}>
       <div style={{
         flexShrink: 0, width: 42, height: 42, borderRadius: 10,
-        border: "1px solid rgba(124,58,237,0.4)",
-        background: "rgba(124,58,237,0.12)",
+        border: "1px solid rgba(52,211,153,0.4)",
+        background: "rgba(52,211,153,0.12)",
         display: "flex", alignItems: "center", justifyContent: "center",
-        color: "#9D5FFF", fontWeight: 800, fontSize: 15,
+        color: "#34D399", fontWeight: 800, fontSize: 15,
         fontFamily: "'JetBrains Mono', monospace",
       }}>{String(num).padStart(2, "0")}</div>
       <div>
@@ -482,8 +484,8 @@ export default function Start() {
           100% { top: 100%; opacity: 0; }
         }
         @keyframes glowPulse {
-          0%, 100% { box-shadow: 0 0 40px rgba(124,58,237,0.3); }
-          50%       { box-shadow: 0 0 80px rgba(124,58,237,0.6), 0 0 120px rgba(6,182,212,0.2); }
+          0%, 100% { box-shadow: 0 0 40px rgba(52,122,153,0.3); }
+          50%       { box-shadow: 0 0 80px rgba(52,122,153,0.6), 0 0 120px rgba(6,182,212,0.2); }
         }
         @keyframes shimmer {
           0%   { background-position: -200% center; }
@@ -541,15 +543,15 @@ export default function Start() {
           <div className="hero-text hero-text-1" style={{
             display: "inline-flex", alignItems: "center", gap: "8px",
             padding: "6px 14px",
-            background: "rgba(124,58,237,0.12)",
-            border: "1px solid rgba(124,58,237,0.3)",
+            background: "rgba(51,122,153,0.12)",
+            border: "1px solid rgba(51,122,153,0.3)",
             borderRadius: 100, marginBottom: "1.5rem",
-            fontSize: 12, fontWeight: 600, color: "#9D5FFF",
+            fontSize: 12, fontWeight: 600, color: "#33AA99",
             letterSpacing: "0.08em",
           }}>
             <span style={{
               width: 6, height: 6, borderRadius: "50%",
-              background: "#06B6D4", animation: "pulse 2s infinite",
+              background: "#33AA99", animation: "pulse 2s infinite",
             }} />
             AI-POWERED INTERVIEW PREPARATION
           </div>
@@ -602,7 +604,6 @@ export default function Start() {
           />
           <FloatingBadge
             text="⭐ 94/100 performance"
-            color="#9D5FFF"
             style={{ bottom: 60, right: -20, animationDelay: "1.5s" }}
           />
           <FloatingBadge
@@ -647,7 +648,7 @@ export default function Start() {
         <div style={{ textAlign: "center", marginBottom: "4rem" }}>
           <div style={{
             display: "inline-block",
-            color: "#7C3AED", fontSize: 12, fontWeight: 700,
+            color: "#34D399", fontSize: 12, fontWeight: 700,
             letterSpacing: "0.15em", marginBottom: "1rem",
           }}>PLATFORM MODULES</div>
           <h2 style={{
@@ -655,7 +656,7 @@ export default function Start() {
             color: "#E8E8F0", lineHeight: 1.1, marginBottom: "1rem",
           }}>
             Three ways to become<br />
-            <span style={{ color: "#7C3AED" }}>interview-ready</span>
+            <span style={{ color: "#34D399" }}>interview-ready</span>
           </h2>
           <p style={{ color: "#8888A8", fontSize: 16, maxWidth: 500, margin: "0 auto" }}>
             Each module feeds the next. Your resume informs the repo analysis. Both feed the mock interview. Nothing is generic.
@@ -667,7 +668,7 @@ export default function Start() {
             icon="📄"
             title="Resume Intelligence"
             description="Upload your resume once. The AI generates 50–100 deeply personalized questions covering every project, skill, and experience — with hidden answers you reveal on your terms."
-            accent="#7C3AED"
+            accent="#34D399"
             tags={["AI Questions", "Hidden Answers", "Doubt Chat", "PDF Export"]}
             delay={0}
           />
@@ -707,28 +708,28 @@ export default function Start() {
             <div key={i} style={{
               position: "absolute",
               width: size * 2, height: size * 2,
-              border: `1px solid rgba(124,58,237,${0.08 + i * 0.04})`,
+              border: `1px solid rgba(52,211,237,${0.08 + i * 0.04})`,
               borderRadius: "50%",
             }} />
           ))}
           {/* Center orb */}
           <div style={{
             width: 100, height: 100, borderRadius: "50%",
-            background: "linear-gradient(135deg, #3D1D7A, #1E1E2E)",
-            border: "2px solid rgba(124,58,237,0.4)",
+            background: "linear-gradient(135deg, #1E1E2E, #121218)",
+            border: "2px solid rgba(52, 211, 153,0.2 )",
             display: "flex", flexDirection: "column",
             alignItems: "center", justifyContent: "center",
             animation: "glowPulse 3s ease-in-out infinite",
             zIndex: 1,
           }}>
             <span style={{ fontSize: 28 }}>🧠</span>
-            <span style={{ color: "#9D5FFF", fontSize: 10, fontWeight: 700, marginTop: 4 }}>AI CORE</span>
+            <span style={{ color: "#34D399", fontSize: 10, fontWeight: 700, marginTop: 4 }}>AI CORE</span>
           </div>
           {/* Orbiting items */}
           {[
-            { icon: "📄", label: "Resume", angle: 0, color: "#7C3AED", r: 130 },
-            { icon: "🔗", label: "GitHub", angle: 120, color: "#06B6D4", r: 130 },
-            { icon: "🎙️", label: "Voice", angle: 240, color: "#22C55E", r: 130 },
+            { icon: "📄", label: "Resume", angle: 0, color: "#34D399", r: 130 },
+            { icon: "🔗", label: "GitHub", angle: 120, color: "#34D399", r: 130 },
+            { icon: "🎙️", label: "Voice", angle: 240, color: "#34D399", r: 130 },
           ].map((item) => {
             const rad = (item.angle * Math.PI) / 180;
             const x = Math.cos(rad) * item.r;
@@ -755,10 +756,11 @@ export default function Start() {
 
         {/* Steps */}
         <div ref={howRef}>
-          <div style={{
-            color: "#7C3AED", fontSize: 12, fontWeight: 700,
+          <div className="text-emerald-400" style={{
+            color: "#34D399", fontSize: 12, fontWeight: 700,
             letterSpacing: "0.15em", marginBottom: "1rem",
-          }}>HOW IT WORKS</div>
+          } 
+          }>HOW IT WORKS</div>
           <h2 style={{
             fontSize: 36, fontWeight: 900, letterSpacing: "-0.03em",
             color: "#E8E8F0", marginBottom: "2.5rem", lineHeight: 1.15,
@@ -790,7 +792,7 @@ export default function Start() {
         <div style={{
           maxWidth: 700, margin: "0 auto",
           background: "#0D0D14",
-          border: "1px solid rgba(124,58,237,0.3)",
+          border: "1px solid rgba(52,211,153,0.3)",
           borderRadius: 24,
           padding: "4rem 3rem",
           position: "relative",
@@ -799,12 +801,12 @@ export default function Start() {
         }}>
           <div style={{
             position: "absolute", inset: 0,
-            background: "radial-gradient(ellipse 80% 60% at 50% 100%, rgba(124,58,237,0.1), transparent)",
+            background: "radial-gradient(ellipse 80% 60% at 50% 100%, rgba(51,211,153,0.1), transparent)",
             pointerEvents: "none",
           }} />
           <div style={{
             fontFamily: "'JetBrains Mono', monospace",
-            fontSize: 12, color: "#7C3AED",
+            fontSize: 12, color: "#34D399", 
             letterSpacing: "0.15em", marginBottom: "1rem",
           }}>// YOUR_NEXT_INTERVIEW.PREPARE()</div>
           <h2 style={{
@@ -828,7 +830,8 @@ export default function Start() {
             border: "none", color: "#fff",
             padding: "16px 36px", borderRadius: 12,
             fontSize: 16, fontWeight: 700, cursor: "pointer",
-            boxShadow: "0 4px 30px rgba(124,58,237,0.5)",
+            boxShadow: "0 4px 30px rgba(51,122,153,0.5)",
+            background: "linear-gradient(135deg, #33DAA9, #3B82F6)",
           }}>
             Build your interview profile →
           </button>
@@ -848,11 +851,13 @@ export default function Start() {
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <div style={{
-            width: 24, height: 24, borderRadius: 6,
-            background: "linear-gradient(135deg, #7C3AED, #06B6D4)",
+            // width: 24, height: 24, borderRadius: 6,
+            // background: "linear-gradient(135deg, #7C3AED, #06B6D4)",
             display: "flex", alignItems: "center", justifyContent: "center",
           }}>
-            <span style={{ color: "#fff", fontSize: 10, fontWeight: 700 }}>IA</span>
+            <div className="h-8 w- rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+              <Terminal size={16} className="text-emerald-400" />
+            </div>
           </div>
           <span style={{ color: "#444460", fontSize: 13 }}>
             © 2026 Intervu.ai — All rights reserved
