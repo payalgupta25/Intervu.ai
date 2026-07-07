@@ -11,6 +11,8 @@ from services.resume_llm import generate_resume_json
 from routes.repo import router as github_router
 from services.github_service import clone_repo
 
+from routes.chat import router as chat_router
+
 import tempfile
 import os
 
@@ -48,6 +50,8 @@ app.add_middleware(
 )
 
 app.include_router(questions_router)
+
+app.include_router(chat_router)
 
 app.include_router(
     github_router,
