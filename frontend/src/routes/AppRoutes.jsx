@@ -5,7 +5,7 @@ import Home from "../pages/Home";
 import ProtectedRoute from "../components/ProtectedRoute";
 import Profile from "../pages/Profile";
 import Start from "../pages/Start";
-
+import Chat from "../pages/Chat";
 import Questionnaire from "../pages/Questionnaire.jsx"
 
 import RepoAnalyzer from "../pages/RepoAnalyzer";
@@ -16,6 +16,14 @@ export default function AppRoutes() {
       <Route path="/" element={<Start />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route
+        path="/chat"
+        element={
+          <ProtectedRoute>
+            <Chat />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/dashboard"
         element={
