@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException
 
+from models.chat import ChatResponse
 from config import supabase
 
 from services.chatbot.chatbot import chat
@@ -44,6 +45,19 @@ def create_chat(payload: CreateChatRequest):
 
     return result.data[0]
 
+@router.get("/messages/{chat_id}")
+def get_messages(chat_id: str):
+
+    result = (
+        supabase
+        .table("messages")
+        .select("*")
+        .eq("chat_id", chat_id)
+        .order("created_at")
+        .execute()
+    )
+
+    return result.data
 
 @router.get("/{user_id}")
 def get_chats(user_id: str):
@@ -84,7 +98,7 @@ def delete_chat(chat_id: str):
     }
 
 
-@router.post("/{chat_id}/message")
+@router.post("/{chat_id}/message",response_model=ChatResponse)
 def send_message(
     chat_id: str,
     payload: SendMessageRequest,
@@ -98,23 +112,14 @@ def send_message(
             detail="Message cannot be empty",
         )
 
-    return chat(
-        user_id=payload.user_id,
-        chat_id=chat_id,
-        message=payload.content,
-    )
-
-
-@router.get("/messages/{chat_id}")
-def get_messages(chat_id: str):
-
-    result = (
-        supabase
-        .table("messages")
-        .select("*")
-        .eq("chat_id", chat_id)
-        .order("created_at")
-        .execute()
-    )
-
-    return result.data
+    try:
+        return chat(
+            user_id=payload.user_id,
+            chat_id=chat_id,
+            message=payload.content,
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=str(e),
+        )
