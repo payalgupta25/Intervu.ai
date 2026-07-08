@@ -137,5 +137,13 @@ def chat(
     ).execute()
 
     return {
-        "response": ai_response
-    }
+    "chat_id": chat_id,
+    "user_message": {
+        "role": "user",
+        "content": message,
+    },
+    "assistant_message": {
+        "role": "assistant",
+        "content": ai_response,
+    },
+}
