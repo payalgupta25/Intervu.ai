@@ -1,17 +1,17 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { ArrowUp } from "lucide-react";
+import "./ChatTheme.css";
 
-export default function ChatInput({
-  onSend,
-  disabled,
-}) {
+export default function ChatInput({ onSend, disabled }) {
   const [text, setText] = useState("");
+  const textareaRef = useRef(null);
 
   async function handleSend() {
     const message = text.trim();
-
     if (!message) return;
 
     setText("");
+    if (textareaRef.current) textareaRef.current.style.height = "auto";
 
     await onSend(message);
   }
@@ -23,31 +23,38 @@ export default function ChatInput({
     }
   }
 
+  function handleInput(e) {
+    setText(e.target.value);
+    e.target.style.height = "auto";
+    e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px";
+  }
+
   return (
-    <div className="border-t border-slate-800 p-4">
-
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={handleKeyDown}
-        disabled={disabled}
-        rows={2}
-        placeholder="Ask anything..."
-        className="w-full resize-none rounded-lg bg-slate-800 p-3 text-white outline-none"
-      />
-
-      <div className="mt-3 flex justify-end">
+    <div className="border-t border-emerald-400/10 bg-[#05080a] p-4">
+      <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-emerald-400/15 bg-white/[0.03] p-2 pl-4 shadow-[0_0_30px_rgba(52,211,153,0.05)] backdrop-blur-xl transition-all focus-within:border-emerald-400/40 focus-within:shadow-[0_0_30px_rgba(52,211,153,0.12)]">
+        <textarea
+          ref={textareaRef}
+          value={text}
+          onChange={handleInput}
+          onKeyDown={handleKeyDown}
+          disabled={disabled}
+          rows={1}
+          placeholder="Ask anything..."
+          className="max-h-40 flex-1 resize-none bg-transparent py-2.5 text-[15px] text-slate-100 placeholder-slate-600 outline-none disabled:opacity-50"
+        />
 
         <button
           onClick={handleSend}
-          disabled={disabled}
-          className="rounded-lg bg-blue-600 px-5 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
+          disabled={disabled || !text.trim()}
+          className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-slate-950 transition-all hover:bg-emerald-300 hover:shadow-[0_0_16px_rgba(52,211,153,0.5)] disabled:opacity-30 disabled:hover:shadow-none"
         >
-          Send
+          <ArrowUp size={18} strokeWidth={2.5} />
         </button>
-
       </div>
 
+      <p className="mx-auto mt-2 max-w-3xl text-center font-mono text-[10px] tracking-wide text-slate-700">
+        Enter to send · Shift + Enter for new line
+      </p>
     </div>
   );
 }
