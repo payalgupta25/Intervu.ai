@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
+import FloatingChat from "./chat/FloatingChat";
 
 export default function ProtectedRoute({ children }) {
   const [session, setSession] = useState(undefined);
@@ -19,7 +20,14 @@ export default function ProtectedRoute({ children }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  if (session === undefined) return null; // loading
+  if (session === undefined) return null;
+
   if (!session) return <Navigate to="/" replace />;
-  return children;
+
+  return (
+    <>
+      {children}
+      <FloatingChat />
+    </>
+  );
 }
