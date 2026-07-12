@@ -361,20 +361,7 @@ function FlipCard({ question, onPatch }) {
         <div className="qb-flip-face qb-flip-back">
           <p className="qb-answer-text">{question.answer_text}</p>
           <div className="qb-confidence-row" onClick={(e) => e.stopPropagation()}>
-            <span className="qb-confidence-label">How confident?</span>
-            <div className="qb-confidence-stars">
-              {[1, 2, 3, 4, 5].map((v) => (
-                <button
-                  key={v}
-                  className={`qb-star ${
-                    (question.confidence || 0) >= v ? "qb-star-active" : ""
-                  }`}
-                  onClick={(e) => rate(e, v)}
-                >
-                  ★
-                </button>
-              ))}
-            </div>
+            
           </div>
           <span className="qb-flip-hint">tap to go back</span>
         </div>
