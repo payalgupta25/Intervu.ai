@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { TerminalSquare, X, Maximize2, Circle } from "lucide-react";
+import { Terminal, X, Maximize2, Circle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import ChatMessages from "./ChatMessages";
 import ChatInput from "./ChatInput";
@@ -67,11 +67,11 @@ export default function FloatingChat() {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="group fixed bottom-6 right-6 z-50 flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-600/60 bg-[#080B09] text-emerald-400 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08),inset_0_-2px_4px_rgba(0,0,0,0.4),0_10px_20px_-4px_rgba(6,78,59,0.6)] hover:shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),inset_0_-2px_4px_rgba(0,0,0,0.45),0_16px_32px_-6px_rgba(16,185,129,0.5)] hover:-translate-y-0.5 hover:border-emerald-400/70 active:translate-y-0 active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] transition-all duration-200"
+        className="group fixed bottom-6 right-6 z-50 flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-emerald-600/60 bg-[#080B09] text-emerald-400 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08),inset_0_-2px_4px_rgba(0,0,0,0.4),0_10px_20px_-4px_rgba(6,78,59,0.6)] hover:shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),inset_0_-2px_4px_rgba(0,0,0,0.45),0_16px_32px_-6px_rgba(16,185,129,0.5)] hover:-translate-y-0.5 hover:border-emerald-400/70 active:translate-y-0 active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] transition-all duration-200"
       >
-        <span className="absolute inset-0 rounded-full bg-emerald-400/20 animate-ping [animation-duration:2.5s]" />
-        <TerminalSquare
-          size={24}
+        <span className="absolute inset-0 rounded-2xl bg-emerald-400/20 animate-ping [animation-duration:2.5s]" />
+        <Terminal
+          size={36}
           className="relative z-10 group-hover:scale-110 transition-transform duration-200"
         />
       </button>
