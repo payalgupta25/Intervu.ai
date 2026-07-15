@@ -188,17 +188,6 @@ function Nav() {
           intervu<span className="text-emerald-400">.ai</span>
         </span>
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: "2rem" }}>
-        {["Features", "How it works", "Pricing"].map((item) => (
-          <a key={item} href="#" style={{
-            color: "#8888A8", fontSize: 14, textDecoration: "none",
-            transition: "color 0.2s",
-          }}
-            onMouseEnter={e => e.target.style.color = "#E8E8F0"}
-            onMouseLeave={e => e.target.style.color = "#8888A8"}
-          >{item}</a>
-        ))}
-      </div>
       <div style={{ display: "flex", gap: "12px" }}>
         <button style={{
           background: "transparent", border: "1px solid #2E2E48",
