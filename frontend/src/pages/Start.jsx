@@ -844,7 +844,7 @@ export default function Start() {
             // background: "linear-gradient(135deg, #7C3AED, #06B6D4)",
             display: "flex", alignItems: "center", justifyContent: "center",
           }}>
-            <div className="h-8 w- rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+            <div className="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
               <Terminal size={16} className="text-emerald-400" />
             </div>
           </div>
