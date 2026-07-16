@@ -291,10 +291,11 @@ export default function Home() {
                 Full AI mock interviews, voice rounds, behavioral analysis,
                 system design, and advanced performance reports.
               </p>
-
+              <Link to="/pro">
               <button className="mt-6 px-5 py-2.5 rounded-xl bg-emerald-400 text-black font-bold text-sm hover:bg-emerald-300 transition-colors duration-200 w-fit">
                 Upgrade Now
               </button>
+              </Link>
             </div>
           </div>
         </section>
