@@ -7,7 +7,7 @@ import Profile from "../pages/Profile";
 import Start from "../pages/Start";
 import Chat from "../pages/Chat";
 import Questionnaire from "../pages/Questionnaire.jsx"
-
+import VoiceChat from "../pages/VoiceChat";
 import RepoAnalyzer from "../pages/RepoAnalyzer";
 
 export default function AppRoutes() {
@@ -16,6 +16,7 @@ export default function AppRoutes() {
       <Route path="/" element={<Start />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/pro" element={<VoiceChat />} />
       <Route
         path="/chat"
         element={
