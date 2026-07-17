@@ -1,17 +1,17 @@
 from fastapi import FastAPI
 from supabase import create_client, Client
 from dotenv import load_dotenv
-
-from routes.questions import router as questions_router
-from services.resume_embeddings import generate_embeddings
 from fastapi.middleware.cors import CORSMiddleware
+
+from routes.speech import router as speech_router
+from routes.questions import router as questions_router
+from routes.repo import router as github_router
+from routes.chat import router as chat_router
+
+from services.resume_embeddings import generate_embeddings
 from services.resume_parser import extract_resume_text
 from services.resume_llm import generate_resume_json
-
-from routes.repo import router as github_router
 from services.github_service import clone_repo
-
-from routes.chat import router as chat_router
 
 import tempfile
 import os
@@ -58,6 +58,8 @@ app.include_router(
     prefix="/github",
     tags=["github"]
 )
+
+app.include_router(speech_router)
 
 
 @app.get("/")
