@@ -54,7 +54,8 @@ async def transcribe_audio(file: UploadFile = File(...)):
 
         segments, info = model.transcribe(
             temp_path,
-            beam_size=5
+            beam_size=5,
+            language="en"
         )
 
         transcript = ""
