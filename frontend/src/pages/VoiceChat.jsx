@@ -1,13 +1,24 @@
 import React, { useRef, useState } from "react";
+import {
+    Mic,
+    Square,
+    Loader2,
+    Send,
+} from "lucide-react";
 
 function VoiceChat() {
+
     const [recording, setRecording] = useState(false);
     const [transcript, setTranscript] = useState("");
+    const [seconds, setSeconds] = useState(0);
+    const [loading, setLoading] = useState(false);
 
     const mediaRecorderRef = useRef(null);
     const audioChunksRef = useRef([]);
+    const timerRef = useRef(null);
 
     const startRecording = async () => {
+
         if (recording) return;
 
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -26,6 +37,10 @@ function VoiceChat() {
         };
 
         recorder.onstop = async () => {
+
+            clearInterval(timerRef.current);
+
+            setLoading(true);
 
             const audioBlob = new Blob(audioChunksRef.current, {
                 type: "audio/webm",
@@ -51,57 +66,172 @@ function VoiceChat() {
 
                 const data = await response.json();
 
-                console.log(data);
-
                 setTranscript(data.transcript);
 
-            } catch (error) {
+            } catch (err) {
 
-                console.error(error);
+                console.error(err);
+
+            } finally {
+
+                setLoading(false);
 
             }
         };
 
         recorder.start();
 
+        setSeconds(0);
+
+        timerRef.current = setInterval(() => {
+
+            setSeconds((prev) => prev + 1);
+
+        }, 1000);
+
         setRecording(true);
     };
 
     const stopRecording = () => {
+
         mediaRecorderRef.current.stop();
+
         setRecording(false);
+
     };
 
     return (
-        <div className="h-screen w-screen bg-gray-900 flex flex-col justify-center items-center gap-8">
 
-            {!recording ? (
-                <button
-                    onClick={startRecording}
-                    className="bg-green-600 px-8 py-4 rounded-xl text-white text-2xl"
-                >
-                    🎤 Start Recording
-                </button>
-            ) : (
-                <button
-                    onClick={stopRecording}
-                    className="bg-red-600 px-8 py-4 rounded-xl text-white text-2xl"
-                >
-                    ⏹ Stop Recording
-                </button>
-            )}
+        <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-black flex flex-col items-center justify-center px-6">
 
-            <h1 className="text-white text-2xl">
-                {recording ? "Recording..." : "Not Recording"}
-            </h1>
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#312e81_0%,transparent_50%)] opacity-40" />
 
-            <textarea
-                value={transcript}
-                readOnly
-                className="w-[700px] h-40 rounded-xl p-4 text-black"
-            />
+            <div className="relative z-10 flex flex-col items-center w-full">
+
+                <h1 className="text-6xl font-bold text-white tracking-tight">
+                    Intervu Voice
+                </h1>
+
+                <p className="text-slate-400 mt-3 text-lg">
+                    Speak naturally. AI will handle the rest.
+                </p>
+
+                <div className="relative mt-20">
+
+                    {recording && (
+
+                        <>
+                            <div className="absolute inset-0 rounded-full bg-red-500 animate-ping opacity-30 scale-125" />
+                            <div className="absolute inset-0 rounded-full bg-red-500 animate-pulse opacity-20 scale-150" />
+                        </>
+
+                    )}
+
+                    <button
+                        onClick={
+                            recording
+                                ? stopRecording
+                                : startRecording
+                        }
+                        className={`relative z-10 h-36 w-36 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl
+                        
+                        ${recording
+                                ? "bg-red-500 scale-110"
+                                : "bg-indigo-600 hover:scale-105 hover:bg-indigo-500"
+                            }`}
+                    >
+
+                        {recording ? (
+
+                            <Square
+                                size={42}
+                                fill="white"
+                                color="white"
+                            />
+
+                        ) : (
+
+                            <Mic
+                                size={48}
+                                color="white"
+                            />
+
+                        )}
+
+                    </button>
+
+                </div>
+
+                <div className="mt-10 h-8">
+
+                    {recording ? (
+
+                        <p className="text-red-400 text-xl font-medium animate-pulse">
+
+                            ● Listening... {seconds}s
+
+                        </p>
+
+                    ) : loading ? (
+
+                        <div className="flex items-center gap-3 text-indigo-300">
+
+                            <Loader2
+                                className="animate-spin"
+                            />
+
+                            <span className="text-lg">
+
+                                Transcribing...
+
+                            </span>
+
+                        </div>
+
+                    ) : (
+
+                        <p className="text-slate-400">
+
+                            Press the microphone and start speaking
+
+                        </p>
+
+                    )}
+
+                </div>
+
+                <div className="mt-16 w-full max-w-4xl">
+
+                    <div className="flex items-center gap-3 bg-slate-900 border border-slate-700 rounded-2xl p-3 shadow-xl">
+
+                        <input
+                            value={transcript}
+                            onChange={(e) =>
+                                setTranscript(e.target.value)
+                            }
+                            placeholder="Your speech will appear here..."
+                            className="flex-1 bg-transparent outline-none text-white text-lg px-3"
+                        />
+
+                        <button
+                            className="bg-indigo-600 hover:bg-indigo-500 transition px-5 py-3 rounded-xl"
+                        >
+
+                            <Send
+                                size={20}
+                                color="white"
+                            />
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
 
         </div>
+
     );
 }
 
