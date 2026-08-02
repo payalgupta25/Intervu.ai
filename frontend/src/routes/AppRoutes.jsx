@@ -6,9 +6,12 @@ import ProtectedRoute from "../components/ProtectedRoute";
 import Profile from "../pages/Profile";
 import Start from "../pages/Start";
 import Chat from "../pages/Chat";
-import Questionnaire from "../pages/Questionnaire.jsx"
+import Questionnaire from "../pages/Questionnaire.jsx";
 import VoiceChat from "../pages/VoiceChat";
 import RepoAnalyzer from "../pages/RepoAnalyzer";
+import Categories from "../pages/Categories.jsx";
+import Skills from "../pages/Skills.jsx";
+import SkillPractice from "../pages/SkillPractice.jsx";
 
 export default function AppRoutes() {
   return (
@@ -17,49 +20,37 @@ export default function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/pro" element={<VoiceChat />} />
+
       <Route
-        path="/chat"
+        path="/practice"
         element={
           <ProtectedRoute>
-            <Chat />
+            <Categories />
           </ProtectedRoute>
         }
       />
       <Route
-        path="/dashboard"
+        path="/practice/skills"
         element={
           <ProtectedRoute>
-            <Home />
+            <Skills />
           </ProtectedRoute>
         }
       />
       <Route
-        path="/profile"
+        path="/practice/skills/:skill"
         element={
           <ProtectedRoute>
-            <Profile />
+            <SkillPractice />
           </ProtectedRoute>
         }
       />
 
-      <Route
-        path="/questionnaire"
-        element={
-          <ProtectedRoute>
-            <Questionnaire />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route 
-        path="/repo/analyze"
-        element={
-          <ProtectedRoute>
-            <RepoAnalyzer />
-          </ProtectedRoute>
-        }
-      />
+      <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
+      <Route path="/dashboard" element={<ProtectedRoute><Home /></ProtectedRoute>} />
+      <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+      <Route path="/questionnaire" element={<ProtectedRoute><Questionnaire /></ProtectedRoute>} />
+      <Route path="/repo/analyze" element={<ProtectedRoute><RepoAnalyzer /></ProtectedRoute>} />
     </Routes>
   );
 }
-  
