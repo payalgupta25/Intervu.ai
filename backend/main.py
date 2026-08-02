@@ -2,11 +2,16 @@ from fastapi import FastAPI
 from supabase import create_client, Client
 from dotenv import load_dotenv
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi import Request
+from fastapi.responses import JSONResponse
+import traceback
 
 from routes.speech import router as speech_router
 from routes.questions import router as questions_router
 from routes.repo import router as github_router
 from routes.chat import router as chat_router
+from routes.interview import router as interview_router
+from routes.test import router as test_router
 
 from services.resume_embeddings import generate_embeddings
 from services.resume_parser import extract_resume_text
@@ -15,6 +20,7 @@ from services.github_service import clone_repo
 
 import tempfile
 import os
+
 
 
 load_dotenv()
@@ -49,6 +55,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    print("\n" + "="*50)
+    print(f"🔥 UNHANDLED ERROR AT {request.method} {request.url.path}")
+    traceback.print_exc()
+    print("="*50 + "\n")
+    return JSONResponse(
+        status_code=500,
+        content={"success": False, "error": str(exc)}
+    )
+
+
 app.include_router(questions_router)
 
 app.include_router(chat_router)
@@ -61,6 +79,9 @@ app.include_router(
 
 app.include_router(speech_router)
 
+app.include_router(interview_router)
+
+app.include_router(test_router)
 
 @app.get("/")
 def home():
