@@ -214,21 +214,30 @@ export default function Profile() {
       }
 
       // Delete metadata
-      const { error: dbError } = await supabase
+      const { error: metaError } = await supabase
         .from("resume_metadata")
         .delete()
         .eq("user_id", user.id);
 
-      if (dbError) {
-        throw dbError;
+      if (metaError) {
+        throw metaError;
       }
-      const { error: dbErrorr } = await supabase
+      const { error: dataError } = await supabase
         .from("resume_data")
         .delete()
         .eq("user_id", user.id);
 
-      if (dbErrorr) {
-        throw dbErrorr;
+      if (dataError) {
+        toast.error(dataError);
+      }
+
+      const { error: embError } = await supabase
+        .from("resume_embeddings")
+        .delete()
+        .eq("user_id", user.id);
+
+      if (embError) {
+        throw embError;
       }
 
       setResume(null);

@@ -223,6 +223,7 @@ export default function Home() {
             <div
               className="glow-border rise-in group relative p-6 rounded-2xl bg-[#080B09] border border-emerald-500/10 hover:border-emerald-500/25 transition-all duration-300 hover:-translate-y-1.5 flex flex-col"
               style={{ animationDelay: "80ms" }}
+              onClick={() => navigate("/practice")}
             >
               <div className="flex items-center justify-between mb-5">
                 <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
@@ -238,7 +239,6 @@ export default function Home() {
               </p>
 
               <button
-                onClick={() => navigate("/questionnaire")}
                 className="mt-6 flex items-center gap-1.5 text-emerald-400 font-semibold text-sm group-hover:gap-2.5 transition-all duration-300"
               >
                 Start Practice <ChevronRight size={16} />
