@@ -9,7 +9,7 @@ model = WhisperModel(
     "small",
     device="cpu",
     compute_type="int8"
-)
+)   
 
 print(f"Model loaded in {time.time() - start:.2f} seconds.\n")
 

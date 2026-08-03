@@ -247,7 +247,7 @@ export default function Home() {
 
             {/* Repo */}
             <Link
-              to="/repo/analyze"
+              to="/repoanalyzer"
               className="glow-border rise-in group relative p-6 rounded-2xl bg-[#080B09] border border-emerald-500/10 hover:border-emerald-500/25 transition-all duration-300 hover:-translate-y-1.5 flex flex-col"
               style={{ animationDelay: "160ms" }}
             >

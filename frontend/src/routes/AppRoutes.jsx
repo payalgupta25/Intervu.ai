@@ -9,6 +9,7 @@ import Chat from "../pages/Chat";
 import Questionnaire from "../pages/Questionnaire.jsx"
 import VoiceChat from "../pages/VoiceChat";
 import RepoAnalyzer from "../pages/RepoAnalyzer";
+import RepoInterview from '../pages/RepoInterview';
 
 export default function AppRoutes() {
   return (
@@ -52,13 +53,24 @@ export default function AppRoutes() {
       />
 
       <Route 
-        path="/repo/analyze"
+        path="/repoanalyzer"
         element={
           <ProtectedRoute>
             <RepoAnalyzer />
           </ProtectedRoute>
         }
       />
+
+      <Route 
+          path="/repo-interview" 
+          element={
+            <ProtectedRoute>
+              <RepoInterview />
+            </ProtectedRoute>
+          } 
+        />
+
+        <Route path="/repo-interview/:id" element={<RepoInterview />} />
     </Routes>
   );
 }
