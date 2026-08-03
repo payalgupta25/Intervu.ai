@@ -9,6 +9,7 @@ import Chat from "../pages/Chat";
 import Questionnaire from "../pages/Questionnaire.jsx";
 import VoiceChat from "../pages/VoiceChat";
 import RepoAnalyzer from "../pages/RepoAnalyzer";
+import RepoInterview from '../pages/RepoInterview';
 import Categories from "../pages/Categories.jsx";
 import Skills from "../pages/Skills.jsx";
 import SkillPractice from "../pages/SkillPractice.jsx";
@@ -46,6 +47,35 @@ export default function AppRoutes() {
         }
       />
 
+
+      <Route
+        path="/questionnaire"
+        element={
+          <ProtectedRoute>
+            <Questionnaire />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route 
+        path="/repoanalyzer"
+        element={
+          <ProtectedRoute>
+            <RepoAnalyzer />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route 
+          path="/repo-interview" 
+          element={
+            <ProtectedRoute>
+              <RepoInterview />
+            </ProtectedRoute>
+          } 
+        />
+
+        <Route path="/repo-interview/:id" element={<RepoInterview />} />
       <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
       <Route path="/dashboard" element={<ProtectedRoute><Home /></ProtectedRoute>} />
       <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
