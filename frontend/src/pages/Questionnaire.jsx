@@ -34,98 +34,11 @@ export default function Questionnaire() {
 
   const userId = user?.id;
 
-  const fetchQuestions = useCallback(async (id = userId) => {
-    if (!id) return;
 
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch(`${API_BASE}/questions/${id}`);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.detail || "Couldn't load questions");
-      }
-      const data = await res.json();
-      setCategories(data.categories || []);
-      setTotal(data.total || 0);
-      setReviewedTotal(data.reviewed_total || 0);
-
-      if (data.categories?.length) {
-        setExpanded((prev) => {
-          if (Object.keys(prev).length) return prev;
-          const first = {};
-          first[data.categories[0].category] = true;
-          return first;
-        });
-      }
-    } catch (err) {
-      setError(err.message || "Couldn't load questions. Is the backend running?");
-    } finally {
-      setLoading(false);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    if (!authLoading && userId) {
-      const timer = setTimeout(() => fetchQuestions(userId), 0);
-      return () => clearTimeout(timer);
-    }
-  }, [authLoading, fetchQuestions, userId]);
-
-  async function handleGenerate() {
-    if (!userId) {
-      setError("Please log in again before generating questions.");
-      return;
-    }
-
-    setGenerating(true);
-    setError(null);
-    try {
-      const res = await fetch(`${API_BASE}/questions/generate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: userId }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.detail || "Generation failed");
-      }
-      await fetchQuestions(userId);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setGenerating(false);
-    }
+  function getFields(){
+    setCategories();
   }
 
-  function toggleCategory(category) {
-    setExpanded((prev) => ({ ...prev, [category]: !prev[category] }));
-  }
-
-  async function patchQuestion(id, patch) {
-    // optimistic update
-    setCategories((prev) =>
-      prev.map((cat) => ({
-        ...cat,
-        questions: cat.questions.map((q) =>
-          q.id === id ? { ...q, ...patch } : q
-        ),
-      }))
-    );
-
-    try {
-      await fetch(`${API_BASE}/questions/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(patch),
-      });
-      if (patch.reviewed === true) {
-        setReviewedTotal((prev) => Math.min(prev + 1, total));
-      }
-    } catch {
-      // silent fail, optimistic state stays; next fetch will reconcile
-    }
-  }
 
   function exportPDF() {
     const doc = new jsPDF({ unit: "pt", format: "a4" });
@@ -199,81 +112,8 @@ export default function Questionnaire() {
   }
 
   return (
-    <div className="qb-shell">
-      <header className="qb-header">
-        <div>
-          <h1>Question Bank</h1>
-          <p className="qb-subtitle">
-            Generated one-time from your resume. Tap a card to reveal the answer.
-          </p>
-        </div>
-        <div className="qb-header-actions">
-          <button
-            className="qb-btn qb-btn-ghost"
-            onClick={exportPDF}
-            disabled={!total}
-          >
-            Export PDF
-          </button>
-          <button
-            className="qb-btn qb-btn-primary"
-            onClick={handleGenerate}
-            disabled={generating}
-          >
-            {generating
-              ? "Generating…"
-              : total
-              ? "Regenerate"
-              : "Generate Questions"}
-          </button>
-        </div>
-      </header>
+    <div>
 
-      {error && <div className="qb-error">{error}</div>}
-
-      {total > 0 && (
-        <div className="qb-overview">
-          <div className="qb-stat">
-            <span className="qb-stat-value">{total}</span>
-            <span className="qb-stat-label">Total questions</span>
-          </div>
-          <div className="qb-stat">
-            <span className="qb-stat-value">{reviewedTotal}</span>
-            <span className="qb-stat-label">Reviewed</span>
-          </div>
-          <div className="qb-stat">
-            <span className="qb-stat-value">{categories.length}</span>
-            <span className="qb-stat-label">Categories</span>
-          </div>
-          <div className="qb-progress-wrap">
-            <div className="qb-progress-track">
-              <div
-                className="qb-progress-fill"
-                style={{ width: `${overallPct}%` }}
-              />
-            </div>
-            <span className="qb-progress-label">{overallPct}% complete</span>
-          </div>
-        </div>
-      )}
-
-      {!total && !generating && (
-        <div className="qb-empty">
-          <p>No questions yet. Generate your question bank from your resume.</p>
-        </div>
-      )}
-
-      <div className="qb-categories">
-        {categories.map((cat) => (
-          <CategoryAccordion
-            key={cat.category}
-            category={cat}
-            isOpen={!!expanded[cat.category]}
-            onToggle={() => toggleCategory(cat.category)}
-            onPatch={patchQuestion}
-          />
-        ))}
-      </div>
     </div>
   );
 }
