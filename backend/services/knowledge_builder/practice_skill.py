@@ -308,13 +308,26 @@ def canonicalize_skill(skill: str) -> str:
 #         cached=False,
 #     )
 
-
+# backend/services/knowledge_builder/practice_skill.py
 import traceback
 import logging
 from fastapi import HTTPException
 from config import supabase
 
+# Import all dependency functions relative to knowledge_builder
+from services.knowledge_builder.concept_graph import build_concept_graph
+from services.knowledge_builder.graph_ques import generate_questions
+from services.knowledge_builder.interview_sources import discover_interview_sources
+from services.knowledge_builder.interview_ques import extract_from_sources
+from services.knowledge_builder.merge_questions import merge_question_banks
+
 logger = logging.getLogger(__name__)
+
+
+def canonicalize_skill(skill: str) -> str:
+    """Normalizes the input skill string (lowercase, trim spaces)."""
+    return skill.strip().lower()
+
 
 def practice_skill(skill: str):
     skill_key = canonicalize_skill(skill)
