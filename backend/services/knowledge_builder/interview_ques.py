@@ -307,144 +307,72 @@
 # #     }
 
 
+# backend/services/knowledge_builder/interview_ques.py
 import json
 import os
 import requests
 import trafilatura
-
-from groq import Groq
 from dotenv import load_dotenv
 
-load_dotenv()
+from services.llm_service import generate_llm_json
 
-client = Groq(
-    api_key=os.getenv("GROQ_API_KEY")
-)
+load_dotenv()
 
 HEADERS = {
     "User-Agent": "IntervuBot/1.0"
 }
 
-CHUNK_SIZE = 4500
+# INCREASED CHUNK SIZE TO REDUCE API CALLS FROM 10 TO 2 (SPEEDUP x5)
+CHUNK_SIZE = 12000 
 
-
-# --------------------------------------------------------
-# Better chunking
-# --------------------------------------------------------
 
 def split_text(text: str):
-
     paragraphs = text.split("\n")
-
     chunks = []
-
     current = ""
 
     for para in paragraphs:
-
         if len(current) + len(para) < CHUNK_SIZE:
-
             current += para + "\n"
-
         else:
-
             chunks.append(current)
-
             current = para + "\n"
 
     if current.strip():
-
         chunks.append(current)
 
     return chunks
 
 
-# --------------------------------------------------------
-# LLM extraction
-# --------------------------------------------------------
-
 def extract_chunk(chunk: str):
-
     prompt = f"""
-You are a Senior Technical Interviewer.
+Extract interview question-answer pairs from the text snippet below.
 
-Extract EVERY interview question present in the article.
-
-Rules:
-
+CRITICAL INSTRUCTIONS:
 - Return ONLY JSON.
-- Do NOT summarize.
-- Do NOT invent questions.
-- Ignore:
-    - advertisements
-    - navigation
-    - interview experiences
-    - comments
-    - author notes
-    - unrelated examples
-- Merge answers spread across multiple paragraphs.
-- Preserve technical details.
-- Ignore duplicate questions.
+- Escape all double quotes inside strings properly using standard JSON rules.
+- Do NOT include markdown code blocks.
 
-If no interview questions exist:
-
+Return Format:
 {{
-    "questions":[]
-}}
-
-Return:
-
-{{
-    "questions":[
-        {{
-            "question":"",
-            "answer":""
-        }}
+    "questions": [
+        {{ "question": "Question text here", "answer": "Answer text here" }}
     ]
 }}
 
-Article:
-
+Article Text:
 {chunk}
 """
+    system_prompt = "You are a Senior Technical Interviewer extracting question-answer pairs into clean JSON."
+    return generate_llm_json(prompt, system_prompt)
 
-    response = client.chat.completions.create(
-
-        model="llama-3.1-8b-instant",
-
-        temperature=0,
-
-        response_format={
-            "type": "json_object"
-        },
-
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
-    )
-
-    return json.loads(
-        response.choices[0].message.content
-    )
-
-
-# --------------------------------------------------------
-# Remove duplicates
-# --------------------------------------------------------
 
 def deduplicate_questions(questions):
-
     seen = set()
-
     final = []
 
     for q in questions:
-
         question = q.get("question", "").strip()
-
         answer = q.get("answer", "").strip()
 
         if not question:
@@ -458,138 +386,84 @@ def deduplicate_questions(questions):
         seen.add(key)
 
         final.append({
-
             "question": question,
-
             "answer": answer
-
         })
 
     return final
 
 
-# --------------------------------------------------------
-# Extract from ONE URL
-# --------------------------------------------------------
-
 def extract_interview_questions(source: dict):
-
     url = source["url"]
-
     print(f"\nScraping : {url}")
 
     response = requests.get(
-
         url,
-
         headers=HEADERS,
-
         timeout=30
-
     )
-
     response.raise_for_status()
 
     article = trafilatura.extract(
-
         response.text,
-
         include_comments=False,
-
         include_tables=False,
-
         include_images=False,
-
         include_links=False
-
     )
 
     if not article:
-
         raise Exception("Trafilatura extraction failed.")
 
     chunks = split_text(article)
-
-    print(f"Chunks : {len(chunks)}")
+    print(f"Chunks created: {len(chunks)}")
 
     questions = []
 
     for i, chunk in enumerate(chunks):
-
-        print(f"Chunk {i+1}/{len(chunks)}")
+        print(f"Processing Chunk {i+1}/{len(chunks)}")
 
         try:
-
             result = extract_chunk(chunk)
-
-            questions.extend(
-
-                result.get("questions", [])
-
-            )
-
+            questions.extend(result.get("questions", []))
         except Exception as e:
-
-            print("Chunk failed :", e)
-
+            print(f"Chunk {i+1} extraction failed:", e)
             continue
 
     questions = deduplicate_questions(questions)
-
-    print(f"Questions extracted : {len(questions)}")
+    print(f"Total Questions extracted: {len(questions)}")
 
     return {
-
         "technology": source["title"],
-
         "source": url,
-
         "questions": questions
-
     }
 
-
-# --------------------------------------------------------
-# Try MULTIPLE URLs
-# --------------------------------------------------------
 
 def extract_from_sources(sources):
-
     best = {
-
         "technology": "",
-
         "source": "",
-
         "questions": []
-
     }
 
-    for source in sources:
-
+    # Limit to maximum 2 sources to prevent API rate limits and long execution times
+    for source in sources[:2]:
         try:
-
             result = extract_interview_questions(source)
-
             count = len(result["questions"])
 
             print(f"{source['url']} -> {count} questions")
 
             if count > len(best["questions"]):
-
                 best = result
 
-            # good enough
-            if count >= 40:
-
+            if count >= 35:
                 return result
 
         except Exception as e:
-
             print("Source failed :", source["url"])
-
             print(e)
-
             continue
 
     return best

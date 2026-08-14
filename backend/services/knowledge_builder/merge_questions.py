@@ -1,5 +1,5 @@
+# backend/services/knowledge_builder/merge_questions.py
 def merge_question_banks(graph_bank, website_bank):
-
     seen = set()
     merged = []
 
@@ -7,9 +7,7 @@ def merge_question_banks(graph_bank, website_bank):
         ("graph", graph_bank or {}),
         ("website", website_bank or {}),
     ):
-
         for q in bank.get("questions", []):
-
             question = (q.get("question") or "").strip()
 
             if not question:
