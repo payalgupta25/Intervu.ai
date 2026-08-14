@@ -134,199 +134,279 @@
 #     )
 
 
+# graph_ques.py.
+# import json
+# import os
+# from concurrent.futures import ThreadPoolExecutor, as_completed
+# from dotenv import load_dotenv
+# from groq import Groq
+
+
+# load_dotenv()
+
+# client = Groq(
+#     api_key=os.getenv("GROQ_API_KEY")
+# )
+
+
+# # -------------------------------------------------------
+# # Generate one section
+# # -------------------------------------------------------
+
+# def generate_section_questions(
+#     technology: str,
+#     section: dict
+# ):
+
+#     graph = json.dumps(section, indent=2)
+
+#     prompt = f"""
+# You are a Senior Staff Engineer and FAANG Interviewer.
+
+# Technology:
+# {technology}
+
+# Below is ONE section of the interview syllabus.
+
+# Section:
+
+# {graph}
+
+# Your task is to completely cover THIS section only.
+
+# For EVERY node and every leaf:
+
+# Generate
+
+# 1. Definition
+# 2. One conceptual interview question
+# 3. One comparison question (if applicable)
+
+# Answers should be interview ready.
+
+# Do not skip any node.
+
+# Return ONLY JSON.
+
+# {{
+#     "definitions":[
+#         {{
+#             "keyword":"",
+#             "definition":""
+#         }}
+#     ],
+
+#     "questions":[
+#         {{
+#             "question":"",
+#             "answer":""
+#         }}
+#     ]
+# }}
+# """
+
+#     response = client.chat.completions.create(
+
+#         model="llama-3.1-8b-instant",
+
+#         temperature=0,
+
+#         response_format={
+#             "type": "json_object"
+#         },
+
+#         messages=[
+#             {
+#                 "role": "user",
+#                 "content": prompt
+#             }
+#         ]
+#     )
+
+#     return json.loads(
+#         response.choices[0].message.content
+#     )
+
+
+# # -------------------------------------------------------
+# # Remove duplicates
+# # -------------------------------------------------------
+
+# def deduplicate(items, key):
+
+#     seen = set()
+
+#     result = []
+
+#     for item in items:
+
+#         value = item[key].strip().lower()
+
+#         if value in seen:
+#             continue
+
+#         seen.add(value)
+
+#         result.append(item)
+
+#     return result
+
+
+# # -------------------------------------------------------
+# # Generate complete knowledge bank
+# # -------------------------------------------------------
+
+# def generate_questions(concept_graph: dict):
+
+
+    # technology = concept_graph["technology"]
+
+    # sections = concept_graph["concepts"]
+
+    # questions = []
+
+    # with ThreadPoolExecutor(max_workers=6) as executor:
+
+    #     futures = [
+
+    #         executor.submit(
+    #             generate_section_questions,
+    #             technology,
+    #             section
+    #         )
+
+    #         for section in sections
+
+    #     ]
+
+    #     for future in as_completed(futures):
+
+    #         result = future.result()
+
+    #         # ----------------------------------
+    #         # Convert definitions into questions
+    #         # ----------------------------------
+
+    #         for item in result.get("definitions", []):
+
+    #             questions.append({
+
+    #                 "question": f"What is {item['keyword']}?",
+
+    #                 "answer": item["definition"],
+
+    #                 "difficulty": "Fundamental"
+
+    #             })
+
+    #         # ----------------------------------
+    #         # Normal interview questions
+    #         # ----------------------------------
+
+    #         for q in result.get("questions", []):
+
+    #             questions.append({
+
+    #                 "question": q["question"],
+
+    #                 "answer": q["answer"],
+
+    #                 "difficulty": q.get(
+    #                     "difficulty",
+    #                     "Intermediate"
+    #                 )
+
+    #             })
+
+    # questions = deduplicate(
+    #     questions,
+    #     "question"
+    # )
+
+    # return {
+
+    #     "technology": technology,
+
+    #     "total_questions": len(questions),
+
+    #     "questions": questions
+
+    # }
+
+
 import json
-import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dotenv import load_dotenv
-from groq import Groq
+from services.llm_service import generate_llm_json
 
 
-load_dotenv()
-
-client = Groq(
-    api_key=os.getenv("GROQ_API_KEY")
-)
-
-
-# -------------------------------------------------------
-# Generate one section
-# -------------------------------------------------------
-
-def generate_section_questions(
-    technology: str,
-    section: dict
-):
-
+def generate_section_questions(technology: str, section: dict):
     graph = json.dumps(section, indent=2)
 
     prompt = f"""
-You are a Senior Staff Engineer and FAANG Interviewer.
+Technology: {technology}
+Section: {graph}
 
-Technology:
-{technology}
-
-Below is ONE section of the interview syllabus.
-
-Section:
-
-{graph}
-
-Your task is to completely cover THIS section only.
-
-For EVERY node and every leaf:
-
-Generate
-
-1. Definition
-2. One conceptual interview question
-3. One comparison question (if applicable)
-
-Answers should be interview ready.
-
-Do not skip any node.
-
-Return ONLY JSON.
-
+Cover THIS section completely. Generate definitions and concept interview questions.
+Return ONLY valid JSON format:
 {{
-    "definitions":[
-        {{
-            "keyword":"",
-            "definition":""
-        }}
+    "definitions": [
+        {{"keyword": "Name", "definition": "Explanation"}}
     ],
-
-    "questions":[
-        {{
-            "question":"",
-            "answer":""
-        }}
+    "questions": [
+        {{"question": "Interview Question?", "answer": "Detailed answer", "difficulty": "Intermediate"}}
     ]
 }}
 """
+    system_prompt = "You are a Senior Staff Engineer and FAANG Interviewer."
+    return generate_llm_json(prompt, system_prompt)
 
-    response = client.chat.completions.create(
-
-        model="llama-3.1-8b-instant",
-
-        temperature=0,
-
-        response_format={
-            "type": "json_object"
-        },
-
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
-    )
-
-    return json.loads(
-        response.choices[0].message.content
-    )
-
-
-# -------------------------------------------------------
-# Remove duplicates
-# -------------------------------------------------------
 
 def deduplicate(items, key):
-
     seen = set()
-
     result = []
-
     for item in items:
-
         value = item[key].strip().lower()
-
         if value in seen:
             continue
-
         seen.add(value)
-
         result.append(item)
-
     return result
 
 
-# -------------------------------------------------------
-# Generate complete knowledge bank
-# -------------------------------------------------------
-
 def generate_questions(concept_graph: dict):
-
-    technology = concept_graph["technology"]
-
-    sections = concept_graph["concepts"]
-
+    technology = concept_graph.get("technology", "General Tech")
+    sections = concept_graph.get("concepts", [])
     questions = []
 
-    with ThreadPoolExecutor(max_workers=6) as executor:
-
+    # Reduced max_workers from 6 to 2 for cleaner thread pacing
+    with ThreadPoolExecutor(max_workers=2) as executor:
         futures = [
-
-            executor.submit(
-                generate_section_questions,
-                technology,
-                section
-            )
-
+            executor.submit(generate_section_questions, technology, section)
             for section in sections
-
         ]
 
         for future in as_completed(futures):
+            try:
+                result = future.result()
+                for item in result.get("definitions", []):
+                    questions.append({
+                        "question": f"What is {item['keyword']}?",
+                        "answer": item["definition"],
+                        "difficulty": "Fundamental"
+                    })
+                for q in result.get("questions", []):
+                    questions.append({
+                        "question": q["question"],
+                        "answer": q["answer"],
+                        "difficulty": q.get("difficulty", "Intermediate")
+                    })
+            except Exception as e:
+                print(f"Error processing section: {e}")
 
-            result = future.result()
-
-            # ----------------------------------
-            # Convert definitions into questions
-            # ----------------------------------
-
-            for item in result.get("definitions", []):
-
-                questions.append({
-
-                    "question": f"What is {item['keyword']}?",
-
-                    "answer": item["definition"],
-
-                    "difficulty": "Fundamental"
-
-                })
-
-            # ----------------------------------
-            # Normal interview questions
-            # ----------------------------------
-
-            for q in result.get("questions", []):
-
-                questions.append({
-
-                    "question": q["question"],
-
-                    "answer": q["answer"],
-
-                    "difficulty": q.get(
-                        "difficulty",
-                        "Intermediate"
-                    )
-
-                })
-
-    questions = deduplicate(
-        questions,
-        "question"
-    )
+    questions = deduplicate(questions, "question")
 
     return {
-
         "technology": technology,
-
         "total_questions": len(questions),
-
         "questions": questions
-
     }
