@@ -2,10 +2,8 @@ import traceback
 from fastapi import APIRouter
 
 from services.knowledge_builder.concept_graph import build_concept_graph
-from services.knowledge_builder.skill_expander import expand_resume_skills
 from services.knowledge_builder.interview_sources import discover_interview_sources
 from services.knowledge_builder.interview_ques import extract_interview_questions
-from services.knowledge_builder.interview_all import build_interview_bank
 from services.knowledge_builder.graph_ques import generate_questions
 
 router = APIRouter(
@@ -46,9 +44,6 @@ def questions(skill: str):
             detail=f"Failed during graph question generation: {str(e)}"
         )
 
-@router.get("/all/{user_id}")
-def all(user_id: str):
-    return build_interview_bank(user_id)
 
 @router.get("/interview/{skill:path}")
 def interview(skill: str):
@@ -78,10 +73,6 @@ def interview(skill: str):
 @router.get("/interviewlinks/{skill}")
 def interviewlinks(skill: str):
     return discover_interview_sources(skill)
-
-@router.get("/expand/{user_id}")
-def expand(user_id: str):
-    return expand_resume_skills(user_id)
 
 
 @router.get("/graph/{skill}")
