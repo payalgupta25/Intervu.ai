@@ -6,9 +6,12 @@ import { getParsedResume } from "../lib/resumeService";
 function normalizeSkills(rawSkills) {
   if (!Array.isArray(rawSkills)) return [];
 
-  return rawSkills
+  const list = rawSkills
     .map((s) => (typeof s === "string" ? s : s?.name))
     .filter(Boolean);
+
+  // Remove duplicates to prevent React key warnings
+  return [...new Set(list)];
 }
 
 export default function Skills() {
@@ -35,7 +38,9 @@ export default function Skills() {
     }
 
     loadSkills();
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   // ---------- Loading state ----------
@@ -133,7 +138,6 @@ export default function Skills() {
                 <div className="h-11 w-11 rounded-lg bg-emerald-400/10 border border-emerald-400/20 flex items-center justify-center group-hover:scale-105 transition-transform">
                   <Code2 size={20} className="text-emerald-400" />
                 </div>
-                {/* <span className="font-mono text-xs text-slate-600">skill</span> */}
               </div>
 
               <h2 className="text-lg font-semibold">{skill}</h2>

@@ -158,54 +158,72 @@ const FILE_EXT = {
 };
 
 // Helper function to dynamically count items inside any structure
-function getSectionCount(value) {
-  if (value == null) return 0;
+// function getSectionCount(value) {
+//   if (value == null) return 0;
 
-  // 1. Array of items
-  if (Array.isArray(value)) {
-    return value.length;
+//   // 1. Array of items
+//   if (Array.isArray(value)) {
+//     return value.length;
+//   }
+
+//   // 2. Object of items/categories
+//   if (typeof value === "object") {
+//     const values = Object.values(value);
+//     const hasArrays = values.some((val) => Array.isArray(val));
+//     if (hasArrays) {
+//       return values.reduce((sum, item) => sum + (Array.isArray(item) ? item.length : 1), 0);
+//     }
+//     return Object.keys(value).length;
+//   }
+
+//   // 3. String Value (Your actual parsed format)
+//   if (typeof value === "string") {
+//     const str = value.trim();
+//     if (!str) return 0;
+
+//     // A. Check for bullet points (e.g. "– Architected...", "• Built...")
+//     const bulletMatches = str.match(/^[•\-–—]\s+/gm);
+//     if (bulletMatches && bulletMatches.length > 0) {
+//       return bulletMatches.length;
+//     }
+
+//     // B. Check for skill category lines with colons (e.g. "Languages: Java...", "Tools: Git...")
+//     const colonLines = str.split("\n").filter((line) => line.includes(":") && line.trim().length > 3);
+//     if (colonLines.length > 0) {
+//       return colonLines.length;
+//     }
+
+//     // C. Check for distinct paragraphs / double newlines (e.g. Education blocks)
+//     const blocks = str.split(/\n\s*\n/).filter((b) => b.trim().length > 0);
+//     if (blocks.length > 1) {
+//       return blocks.length;
+//     }
+
+//     // D. Fallback: non-empty line count
+//     const lines = str.split("\n").filter((l) => l.trim().length > 0);
+//     return lines.length || 1;
+//   }
+
+//   return 1;
+// } //TODO: count incorrect
+
+function getSectionCount(key, value, parsedResume) {
+  const lowerKey = key.toLowerCase();
+
+  // Agar section skills ka hai, toh direct root level 'skills' array ka count return karo
+  if (lowerKey.includes("skill") && Array.isArray(parsedResume?.skills)) {
+    return parsedResume.skills.length;
   }
 
-  // 2. Object of items/categories
-  if (typeof value === "object") {
-    const values = Object.values(value);
-    const hasArrays = values.some((val) => Array.isArray(val));
-    if (hasArrays) {
-      return values.reduce((sum, item) => sum + (Array.isArray(item) ? item.length : 1), 0);
-    }
-    return Object.keys(value).length;
-  }
+  if (Array.isArray(value)) return value.length;
 
-  // 3. String Value (Your actual parsed format)
   if (typeof value === "string") {
-    const str = value.trim();
-    if (!str) return 0;
-
-    // A. Check for bullet points (e.g. "– Architected...", "• Built...")
-    const bulletMatches = str.match(/^[•\-–—]\s+/gm);
-    if (bulletMatches && bulletMatches.length > 0) {
-      return bulletMatches.length;
-    }
-
-    // B. Check for skill category lines with colons (e.g. "Languages: Java...", "Tools: Git...")
-    const colonLines = str.split("\n").filter((line) => line.includes(":") && line.trim().length > 3);
-    if (colonLines.length > 0) {
-      return colonLines.length;
-    }
-
-    // C. Check for distinct paragraphs / double newlines (e.g. Education blocks)
-    const blocks = str.split(/\n\s*\n/).filter((b) => b.trim().length > 0);
-    if (blocks.length > 1) {
-      return blocks.length;
-    }
-
-    // D. Fallback: non-empty line count
-    const lines = str.split("\n").filter((l) => l.trim().length > 0);
+    const lines = value.split("\n").filter((l) => l.trim().length > 0);
     return lines.length || 1;
   }
 
   return 1;
-} //TODO: count incorrect
+}
 function getCategories(parsedResume) {
   const sections = parsedResume?.sections || {};
 
@@ -317,7 +335,7 @@ export default function Categories() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {categories.map(([key, value]) => {
             const Icon = ICONS[key.toLowerCase()] || User;
-            const count = getSectionCount(value);
+            const count = getSectionCount(key, value, parsedResume);
             const normalizedKey = key.toLowerCase();
             const ext = FILE_EXT[normalizedKey] || `${normalizedKey}.txt`;
 
@@ -325,7 +343,16 @@ export default function Categories() {
               <button
                 key={key}
                 type="button"
-                onClick={() => navigate(`/practice/${normalizedKey}`)}
+                onClick={() => {
+                  const lowerKey = key.toLowerCase();
+
+                  // Chahe 'Technical Skills' ho ya 'Skills', humesha '/practice/skills' par bhejega
+                  if (lowerKey.includes("skill")) {
+                    navigate("/practice/skills");
+                  } else {
+                    navigate(`/practice/${normalizedKey}`);
+                  }
+                }}
                 className="group text-left rounded-xl border border-white/10 bg-[#0a0a0a] p-6 transition-all duration-200 hover:border-emerald-400/40 hover:-translate-y-1 flex flex-col"
               >
                 <div className="flex items-start justify-between mb-8">
