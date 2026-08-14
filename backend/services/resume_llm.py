@@ -1,111 +1,46 @@
+# backend/services/resume_llm.py
 import os
 import json
 from dotenv import load_dotenv
+from services.llm_service import generate_llm_json
 
 load_dotenv()
-from groq import Groq
 
 
-client = Groq(
-    api_key=os.getenv("GROQ_API_KEY")
-)
-
-
-def generate_resume_json(
-    resume_text: str
-):
-
+def generate_resume_json(resume_text: str) -> dict:
     prompt = f"""
 You are an expert resume parser.
 
 Your job is to convert ANY resume into structured JSON.
 
 STRICT RULES:
-
-1. Preserve ALL section names EXACTLY as they appear.
-
-Examples:
-
-Education
-Experience
-Projects
-Achievements
-Contributions
-Open Source
-Leadership
-Hackathons
-Certifications
-
-or ANY custom section.
-
-2. Never invent sections.
-
-3. If a section exists, include it.
-If it doesn't exist, omit it.
-
-4. Additionally, normalize common information when possible.
-
-5. Never hallucinate or make assumptions.
-
-6. Extract skills separately.
-
-7. Extract technologies separately.
-
-8. Extract project names if possible.
-
-9. Return ONLY valid JSON.
+1. Preserve ALL section names EXACTLY as they appear (e.g., Education, Experience, Projects, Achievements, Certifications, etc.).
+2. Never invent sections. If a section exists, include it. If not, omit it.
+3. Normalize common information when possible without hallucinating or making assumptions.
+4. Extract skills separately.
+5. Extract technologies separately.
+6. Extract project names separately if possible.
+7. Return ONLY valid JSON.
 
 Output format:
-
 {{
     "sections": {{}},
-
     "normalized": {{
-
         "education": [],
-
         "experience": [],
-
         "projects": [],
-
         "certifications": [],
-
         "achievements": []
-
     }},
-
     "skills": [],
-
     "technologies": [],
-
     "project_names": []
-
 }}
 
 Resume:
-
 {resume_text}
 """
+    system_prompt = "You are an expert resume parsing engine converting raw text into strict structured JSON."
 
-    response = client.chat.completions.create(
-        model="llama-3.1-8b-instant",
-
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ],
-
-        temperature=0,
-
-        response_format={
-            "type": "json_object"
-        }
-    )
-
-    return json.loads(
-        response.choices[0]
-        .message
-        .content
-    )
+    # First uses local Ollama GPU, falls back to Groq Cloud automatically
+    return generate_llm_json(prompt, system_prompt)
