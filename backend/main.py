@@ -23,9 +23,9 @@ import tempfile
 import os
 
 
-
 load_dotenv()
 
+frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
 SUPABASE_URL = os.getenv("SUPABASE_URL")
  
 # Use the SERVICE_ROLE key on the backend (not the anon key) so we can
@@ -45,6 +45,7 @@ app.add_middleware(
     CORSMiddleware,
 
     allow_origins=[
+        frontend_url,
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ],

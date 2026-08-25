@@ -7,7 +7,7 @@ env/
 
 # Environment variables
 .env
-.env.*
+.env
 
 # Python bytecode
 __pycache__/
