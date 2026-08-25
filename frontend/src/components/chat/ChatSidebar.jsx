@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from "lucide-react";
-import "./ChatTheme.css";
+import "./Chattheme.css";
 
 export default function ChatSidebar({
   chats,

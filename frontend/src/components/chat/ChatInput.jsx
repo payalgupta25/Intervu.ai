@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { ArrowUp } from "lucide-react";
-import "./ChatTheme.css";
+import "./Chattheme.css";
 
 export default function ChatInput({ onSend, disabled }) {
   const [text, setText] = useState("");

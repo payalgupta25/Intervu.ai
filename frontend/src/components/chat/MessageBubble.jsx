@@ -1,4 +1,4 @@
-import "./ChatTheme.css";
+import "./Chattheme.css";
 
 export default function MessageBubble({ message }) {
   const isUser = message.role === "user";

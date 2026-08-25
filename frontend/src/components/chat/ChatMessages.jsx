@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import MessageBubble from "./MessageBubble";
-import "./ChatTheme.css";
+import "./Chattheme.css";
 
 export default function ChatMessages({ messages, sending }) {
   const bottomRef = useRef(null);
