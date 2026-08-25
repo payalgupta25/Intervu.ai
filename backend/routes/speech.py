@@ -1,74 +1,24 @@
-# from fastapi import APIRouter, UploadFile, File
-# from faster_whisper import WhisperModel
-
-# router = APIRouter(
-#     prefix="/speech",
-#     tags=["Speech"]
-# )
-
-# # Load the model ONCE when this file is imported
-# model = WhisperModel(
-#     "small",
-#     device="cpu",
-#     compute_type="int8"
-# )
-
-
-# @router.post("/transcribe")
-# async def transcribe_audio(file: UploadFile = File(...)):
-#     return {
-#         "message": "Endpoint working!"
-#     }
-
-from fastapi import APIRouter, UploadFile, File
-from faster_whisper import WhisperModel
-import tempfile
 import os
+from fastapi import APIRouter, UploadFile, File, HTTPException
+from groq import Groq
 
-router = APIRouter(
-    prefix="/speech",
-    tags=["Speech"]
-)
+router = APIRouter(prefix="/speech", tags=["speech"])
 
-# Load model once
-model = WhisperModel(
-    "small",
-    device="cpu",
-    compute_type="int8"
-)
-
+# Initialize Groq client
+client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 @router.post("/transcribe")
 async def transcribe_audio(file: UploadFile = File(...)):
-
-    # Create a temporary file with the same extension
-    suffix = os.path.splitext(file.filename)[1]
-
-    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp:
-
-        temp.write(await file.read())
-
-        temp_path = temp.name
-
     try:
-
-        segments, info = model.transcribe(
-            temp_path,
-            beam_size=5,
-            language="en"
+        contents = await file.read()
+        
+        # Pass file bytes directly to Groq Whisper API
+        transcription = client.audio.transcriptions.create(
+            file=(file.filename, contents),
+            model="whisper-large-v3",
+            response_format="json",
         )
-
-        transcript = ""
-
-        for segment in segments:
-            transcript += segment.text + " "
-
-        return {
-            "success": True,
-            "language": info.language,
-            "transcript": transcript.strip()
-        }
-
-    finally:
-
-        os.remove(temp_path)
+        
+        return {"text": transcription.text}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
