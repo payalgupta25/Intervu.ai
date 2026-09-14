@@ -19,7 +19,7 @@ Palette
    Signature element: live AI terminal that types interview questions
    on the hero as if the interviewer is already watching you.
    ──────────────────────────────────────────────────────────────────────────── */
-   
+
    const TYPED_QUESTIONS = [
        "Tell me about your Payment Gateway project.",
        "Why did you choose JWT over session-based auth?",
@@ -86,6 +86,23 @@ function useIntersection(ref, threshold = 0.15) {
   return visible;
 }
 
+/* ─── RESPONSIVE HELPER ─────────────────────────────────────────────────── */
+function useViewport() {
+  const [width, setWidth] = useState(
+    typeof window !== "undefined" ? window.innerWidth : 1280
+  );
+  useEffect(() => {
+    const onResize = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return {
+    width,
+    isMobile: width < 720,
+    isTablet: width >= 720 && width < 1024,
+  };
+}
+
 /* ─── PARTICLES ─────────────────────────────────────────────────────────── */
 function Particles() {
     const canvasRef = useRef(null);
@@ -94,7 +111,8 @@ function Particles() {
     const ctx = canvas.getContext("2d");
     let w = canvas.width = window.innerWidth;
     let h = canvas.height = window.innerHeight;
-    const pts = Array.from({ length: 60 }, () => ({
+    const pointCount = window.innerWidth < 720 ? 30 : 60;
+    const pts = Array.from({ length: pointCount }, () => ({
       x: Math.random() * w, y: Math.random() * h,
       vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
       r: Math.random() * 1.5 + 0.5,
@@ -165,10 +183,9 @@ function Nav() {
     return () => window.removeEventListener("scroll", fn);
   }, []);
   return (
-    <nav style={{
+    <nav className="nav-bar" style={{
       position: "fixed", top: 0, left: 0, right: 0, zIndex: 100,
       display: "flex", alignItems: "center", justifyContent: "space-between",
-      padding: "0 2.5rem",
       height: "64px",
       background: scrolled ? "rgba(6,6,10,0.85)" : "transparent",
       backdropFilter: scrolled ? "blur(20px)" : "none",
@@ -189,26 +206,27 @@ function Nav() {
         </span>
       </div>
       <div style={{ display: "flex", gap: "12px" }}>
-        <button style={{
+        <button className="nav-btn nav-btn-ghost" style={{
           background: "transparent", border: "1px solid #2E2E48",
-          color: "#E8E8F0", padding: "8px 20px", borderRadius: 8,
-          fontSize: 14, cursor: "pointer", transition: "all 0.2s",
+          color: "#E8E8F0", borderRadius: 8,
+          cursor: "pointer", transition: "all 0.2s",
         }}
           onClick={() => navigate("/login")}
-          // onMouseEnter={e => { e.target.style.borderColor = "#7C3AED"; e.target.style.color = "#9D5FFF"; }}
-          // onMouseLeave={e => { e.target.style.borderColor = "#2E2E48"; e.target.style.color = "#E8E8F0"; }}
         >Log in</button>
-        <button style={{
+        <button className="nav-btn" style={{
             background: "linear-gradient(135deg, #3B82F6, #34D399)",
-          border: "none", color: "#fff", padding: "8px 20px",
-          borderRadius: 8, fontSize: 14, cursor: "pointer",
+          border: "none", color: "#fff",
+          borderRadius: 8, cursor: "pointer",
           boxShadow: "0 0 20px rgba(51,122,153,0.4)",
           transition: "all 0.2s",
         }}
         onClick={() => navigate("/signup")}
           onMouseEnter={e => { e.target.style.boxShadow = "0 0 32px rgba(124,58,237,0.7)"; e.target.style.transform = "translateY(-1px)"; }}
           onMouseLeave={e => { e.target.style.boxShadow = "0 0 20px rgba(124,58,237,0.4)"; e.target.style.transform = "translateY(0)"; }}
-        >Get started free</button>
+        >
+          <span className="nav-btn-full">Get started free</span>
+          <span className="nav-btn-short">Start free</span>
+        </button>
       </div>
     </nav>
   );
@@ -218,7 +236,7 @@ function Nav() {
 function HeroTerminal() {
   const { display, cursor } = useTypewriter(TYPED_QUESTIONS);
   return (
-    <div style={{
+    <div className="hero-terminal-box" style={{
       background: "#0D0D14",
       border: "1px solid #2E2E48",
       borderRadius: 14,
@@ -237,12 +255,12 @@ function HeroTerminal() {
         <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#FF5F57" }} />
         <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#FFBD2E" }} />
         <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#28C840" }} />
-        <span style={{ marginLeft: "auto", color: "#444460", fontSize: 12 }}>
+        <span className="term-chrome-label" style={{ marginLeft: "auto", color: "#444460", fontSize: 12 }}>
           intervu.ai — ai_interviewer.session
         </span>
       </div>
       {/* Terminal body */}
-      <div style={{ padding: "24px", minHeight: 160 }}>
+      <div className="hero-terminal-body" style={{ padding: "24px", minHeight: 160 }}>
         <div style={{ marginBottom: 16 }}>
           {[
             { c: "#7C3AED", t: "●  AI Interviewer connected" },
@@ -273,7 +291,7 @@ function HeroTerminal() {
             <span style={{ color: "#9D5FFF" }}> ❞</span>
           </div>
         </div>
-        <div style={{
+        <div className="hero-terminal-status" style={{
           marginTop: 20, padding: "10px 14px",
           background: "rgba(124,58,237,0.08)", border: "1px solid rgba(124,58,237,0.2)",
           borderRadius: 8, display: "flex", alignItems: "center", gap: "10px",
@@ -298,23 +316,6 @@ function HeroTerminal() {
     </div>
   );
 }
-
-/* ─── STATS ──────────────────────────────────────────────────────────────── */
-// function StatCard({ value, suffix, label, color, start }) {
-//   const count = useCounter(value, 1800, start);
-//   return (
-//     <div style={{
-//       textAlign: "center",
-//       padding: "1.5rem 1rem",
-//       borderRight: "1px solid #1E1E2E",
-//     }}>
-//       <div style={{ fontSize: 36, fontWeight: 800, color, letterSpacing: "-0.03em", lineHeight: 1 }}>
-//         {count.toLocaleString()}{suffix}
-//       </div>
-//       <div style={{ color: "#8888A8", fontSize: 13, marginTop: 6 }}>{label}</div>
-//     </div>
-//   );
-// }
 
 /* ─── FEATURE CARD ───────────────────────────────────────────────────────── */
 function FeatureCard({ icon, title, description, accent, tags, delay = 0 }) {
@@ -406,7 +407,7 @@ function Step({ num, title, desc, visible, delay }) {
 /* ─── FLOATING BADGE ─────────────────────────────────────────────────────── */
 function FloatingBadge({ text, color, style }) {
   return (
-    <div style={{
+    <div className="floating-badge" style={{
       position: "absolute",
       background: "#0D0D14",
       border: `1px solid ${color}44`,
@@ -429,6 +430,7 @@ function FloatingBadge({ text, color, style }) {
 export default function Start() {
   const howRef = useRef(null);
   const howVisible = useIntersection(howRef);
+  const { isMobile } = useViewport();
 
   return (
     <>
@@ -437,12 +439,19 @@ export default function Start() {
 
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+        html, body {
+          overflow-x: hidden;
+          max-width: 100%;
+        }
+
         body, #root {
           background: #06060A;
           color: #E8E8F0;
           font-family: 'Inter', -apple-system, sans-serif;
           -webkit-font-smoothing: antialiased;
         }
+
+        img, svg, canvas { max-width: 100%; }
 
         @keyframes fadeSlideIn {
           from { opacity: 0; transform: translateY(8px); }
@@ -512,6 +521,124 @@ export default function Start() {
           background: linear-gradient(90deg, transparent, #7C3AED, transparent);
           animation: scanLine 3s linear infinite;
         }
+
+        /* ── RESPONSIVE LAYOUT ──────────────────────────────────────────── */
+
+        /* Nav */
+        .nav-bar { padding: 0 2.5rem; }
+        .nav-btn { padding: 8px 20px; font-size: 14px; }
+        .nav-btn-short { display: none; }
+        @media (max-width: 640px) {
+          .nav-bar { padding: 0 1.25rem; }
+          .nav-btn { padding: 7px 14px; font-size: 13px; }
+          .nav-btn-ghost { padding: 7px 12px; }
+        }
+        @media (max-width: 420px) {
+          .nav-btn-full { display: none; }
+          .nav-btn-short { display: inline; }
+        }
+
+        /* Hero */
+        .hero-section {
+          min-height: 100vh;
+          display: flex;
+          align-items: center;
+          padding: 100px 2.5rem 80px;
+          max-width: 1280px;
+          margin: 0 auto;
+          gap: 5rem;
+        }
+        .hero-left { flex: 0 0 520px; max-width: 520px; }
+        .hero-right { flex: 1; position: relative; min-height: 360px; width: 100%; }
+
+        @media (max-width: 1024px) {
+          .hero-section { gap: 3rem; padding: 96px 2rem 60px; }
+          .hero-left { flex: 0 0 460px; max-width: 460px; }
+        }
+
+        @media (max-width: 860px) {
+          .hero-section {
+            flex-direction: column;
+            align-items: stretch;
+            min-height: auto;
+            padding: 96px 1.5rem 56px;
+            gap: 3.5rem;
+            text-align: left;
+          }
+          .hero-left { flex: 1 1 auto; max-width: 100%; }
+          .hero-right { min-height: 0; }
+        }
+
+        @media (max-width: 480px) {
+          .hero-section { padding: 88px 1.25rem 48px; }
+        }
+
+        /* Floating badges overlap and can overflow small viewports */
+        @media (max-width: 720px) {
+          .floating-badge { display: none; }
+        }
+
+        .hero-terminal-box { }
+        @media (max-width: 480px) {
+          .hero-terminal-body { padding: 16px !important; }
+          .term-chrome-label { display: none; }
+        }
+
+        .hero-cta-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .hero-badge-row { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+
+        /* Features */
+        .features-section { max-width: 1280px; margin: 0 auto; padding: 7rem 2.5rem; }
+        .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+        @media (max-width: 980px) {
+          .features-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 640px) {
+          .features-section { padding: 4.5rem 1.25rem; }
+          .features-grid { grid-template-columns: 1fr; gap: 1.25rem; }
+        }
+
+        /* How it works */
+        .how-section {
+          max-width: 1280px; margin: 0 auto;
+          padding: 0 2.5rem 7rem;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 5rem;
+          align-items: center;
+        }
+        .orbit-visual { min-height: 420px; }
+        @media (max-width: 900px) {
+          .how-section { grid-template-columns: 1fr; gap: 3rem; padding: 0 1.5rem 5rem; }
+          .orbit-visual { min-height: 320px; transform: scale(0.85); }
+        }
+        @media (max-width: 480px) {
+          .how-section { padding: 0 1.25rem 4rem; }
+          .orbit-visual { min-height: 260px; transform: scale(0.68); }
+        }
+
+        /* CTA */
+        .cta-section { padding: 0 2.5rem 8rem; text-align: center; }
+        .cta-box { max-width: 700px; margin: 0 auto; padding: 4rem 3rem; }
+        @media (max-width: 640px) {
+          .cta-section { padding: 0 1.25rem 5rem; }
+          .cta-box { padding: 2.5rem 1.5rem; border-radius: 18px; }
+        }
+
+        /* Footer */
+        .footer-bar {
+          max-width: 1280px; margin: 0 auto;
+          padding: 2rem 2.5rem;
+          display: flex; align-items: center; justify-content: space-between;
+          gap: 1rem;
+        }
+        @media (max-width: 640px) {
+          .footer-bar {
+            flex-direction: column;
+            text-align: center;
+            padding: 2rem 1.25rem;
+          }
+        }
       `}</style>
 
       <Particles />
@@ -519,16 +646,9 @@ export default function Start() {
       <Nav />
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
-      <section style={{
-        position: "relative", zIndex: 1,
-        minHeight: "100vh",
-        display: "flex", alignItems: "center",
-        padding: "100px 2.5rem 80px",
-        maxWidth: 1280, margin: "0 auto",
-        gap: "5rem",
-      }}>
+      <section className="hero-section" style={{ position: "relative", zIndex: 1 }}>
         {/* Left copy */}
-        <div style={{ flex: "0 0 520px" }}>
+        <div className="hero-left">
           <div className="hero-text hero-text-1" style={{
             display: "inline-flex", alignItems: "center", gap: "8px",
             padding: "6px 14px",
@@ -546,7 +666,7 @@ export default function Start() {
           </div>
 
           <h1 className="hero-text hero-text-2" style={{
-            fontSize: "clamp(40px, 5vw, 62px)",
+            fontSize: "clamp(34px, 8vw, 62px)",
             fontWeight: 900,
             lineHeight: 1.05,
             letterSpacing: "-0.04em",
@@ -563,18 +683,14 @@ export default function Start() {
           </h1>
 
           <p className="hero-text hero-text-3" style={{
-            color: "#8888A8", fontSize: 17, lineHeight: 1.7,
+            color: "#8888A8", fontSize: "clamp(15px, 2.2vw, 17px)", lineHeight: 1.7,
             maxWidth: 440, marginBottom: "2rem",
           }}>
             Stop drilling random questions. Intervu.ai generates interviews
             from <em style={{ color: "#E8E8F0", fontStyle: "normal" }}>your actual projects, your own stack, and your real experience</em> — exactly how it'll feel on the day.
           </p>
 
-          
-
-          <div className="hero-text hero-text-4" style={{
-            marginTop: "2rem", display: "flex", gap: "1.5rem",
-          }}>
+          <div className="hero-text hero-text-4 hero-badge-row" style={{ marginTop: "2rem" }}>
             {["No credit card", "Resume-first", "Voice interviews"].map((t) => (
               <div key={t} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: 13, color: "#8888A8" }}>
                 <span style={{ color: "#06B6D4" }}>✓</span> {t}
@@ -584,56 +700,31 @@ export default function Start() {
         </div>
 
         {/* Right — terminal + floating badges */}
-        <div className="hero-terminal" style={{ flex: 1, position: "relative", minHeight: 360 }}>
+        <div className="hero-terminal hero-right">
           <HeroTerminal />
-          <FloatingBadge
-            text="📄 Resume parsed"
-            color="#06B6D4"
-            style={{ top: -16, left: -30, animationDelay: "0s" }}
-          />
-          <FloatingBadge
-            text="⭐ 94/100 performance"
-            style={{ bottom: 60, right: -20, animationDelay: "1.5s" }}
-          />
-          <FloatingBadge
-            text="🔗 GitHub repo analyzed"
-            color="#22C55E"
-            style={{ bottom: -10, left: 40, animationDelay: "0.8s" }}
-          />
+          {!isMobile && (
+            <>
+              <FloatingBadge
+                text="📄 Resume parsed"
+                color="#06B6D4"
+                style={{ top: -16, left: -30, animationDelay: "0s" }}
+              />
+              <FloatingBadge
+                text="⭐ 94/100 performance"
+                style={{ bottom: 60, right: -20, animationDelay: "1.5s" }}
+              />
+              <FloatingBadge
+                text="🔗 GitHub repo analyzed"
+                color="#22C55E"
+                style={{ bottom: -10, left: 40, animationDelay: "0.8s" }}
+              />
+            </>
+          )}
         </div>
       </section>
 
-      {/* ── STATS BANNER ─────────────────────────────────────────────────── */}
-      {/* <section ref={statsRef} style={{
-        position: "relative", zIndex: 1,
-        background: "#0D0D14",
-        borderTop: "1px solid #1E1E2E",
-        borderBottom: "1px solid #1E1E2E",
-        margin: "0 2.5rem",
-        borderRadius: 16,
-        overflow: "hidden",
-      }}>
-        <div style={{
-          maxWidth: 1280, margin: "0 auto",
-          display: "grid", gridTemplateColumns: "repeat(4, 1fr)",
-        }}>
-          {[
-            { value: 100, suffix: "+", label: "Personalized questions per session", color: "#9D5FFF" },
-            { value: 50, suffix: "k+", label: "Interviews conducted", color: "#06B6D4" },
-            { value: 98, suffix: "%", label: "User satisfaction rate", color: "#22C55E" },
-            { value: 3, suffix: " modules", label: "Resume · Repository · Mock", color: "#F59E0B" },
-          ].map((s, i) => (
-            <StatCard key={i} {...s} start={statsVisible} />
-          ))}
-        </div>
-      </section> */}
-
       {/* ── FEATURES ─────────────────────────────────────────────────────── */}
-      <section style={{
-        position: "relative", zIndex: 1,
-        maxWidth: 1280, margin: "0 auto",
-        padding: "7rem 2.5rem",
-      }}>
+      <section className="features-section" style={{ position: "relative", zIndex: 1 }}>
         <div style={{ textAlign: "center", marginBottom: "4rem" }}>
           <div style={{
             display: "inline-block",
@@ -641,7 +732,7 @@ export default function Start() {
             letterSpacing: "0.15em", marginBottom: "1rem",
           }}>PLATFORM MODULES</div>
           <h2 style={{
-            fontSize: 42, fontWeight: 900, letterSpacing: "-0.03em",
+            fontSize: "clamp(28px, 5vw, 42px)", fontWeight: 900, letterSpacing: "-0.03em",
             color: "#E8E8F0", lineHeight: 1.1, marginBottom: "1rem",
           }}>
             Three ways to become<br />
@@ -652,7 +743,7 @@ export default function Start() {
           </p>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "1.5rem" }}>
+        <div className="features-grid">
           <FeatureCard
             icon="📄"
             title="Resume Intelligence"
@@ -681,17 +772,9 @@ export default function Start() {
       </section>
 
       {/* ── HOW IT WORKS ─────────────────────────────────────────────────── */}
-      <section style={{
-        position: "relative", zIndex: 1,
-        maxWidth: 1280, margin: "0 auto",
-        padding: "0 2.5rem 7rem",
-        display: "grid",
-        gridTemplateColumns: "1fr 1fr",
-        gap: "5rem",
-        alignItems: "center",
-      }}>
+      <section className="how-section" style={{ position: "relative", zIndex: 1 }}>
         {/* Visual — orbit diagram */}
-        <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", minHeight: 420 }}>
+        <div className="orbit-visual" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }}>
           {/* Orbit rings */}
           {[200, 160, 120].map((size, i) => (
             <div key={i} style={{
@@ -748,10 +831,10 @@ export default function Start() {
           <div className="text-emerald-400" style={{
             color: "#34D399", fontSize: 12, fontWeight: 700,
             letterSpacing: "0.15em", marginBottom: "1rem",
-          } 
+          }
           }>HOW IT WORKS</div>
           <h2 style={{
-            fontSize: 36, fontWeight: 900, letterSpacing: "-0.03em",
+            fontSize: "clamp(26px, 5vw, 36px)", fontWeight: 900, letterSpacing: "-0.03em",
             color: "#E8E8F0", marginBottom: "2.5rem", lineHeight: 1.15,
           }}>
             From signup to<br />
@@ -773,17 +856,11 @@ export default function Start() {
 
 
       {/* ── CTA ──────────────────────────────────────────────────────────── */}
-      <section style={{
-        position: "relative", zIndex: 1,
-        padding: "0 2.5rem 8rem",
-        textAlign: "center",
-      }}>
-        <div style={{
-          maxWidth: 700, margin: "0 auto",
+      <section className="cta-section" style={{ position: "relative", zIndex: 1 }}>
+        <div className="cta-box" style={{
           background: "#0D0D14",
           border: "1px solid rgba(52,211,153,0.3)",
           borderRadius: 24,
-          padding: "4rem 3rem",
           position: "relative",
           overflow: "hidden",
           animation: "glowPulse 4s ease-in-out infinite",
@@ -795,11 +872,11 @@ export default function Start() {
           }} />
           <div style={{
             fontFamily: "'JetBrains Mono', monospace",
-            fontSize: 12, color: "#34D399", 
+            fontSize: 12, color: "#34D399",
             letterSpacing: "0.15em", marginBottom: "1rem",
           }}>// YOUR_NEXT_INTERVIEW.PREPARE()</div>
           <h2 style={{
-            fontSize: 38, fontWeight: 900, color: "#E8E8F0",
+            fontSize: "clamp(26px, 6vw, 38px)", fontWeight: 900, color: "#E8E8F0",
             letterSpacing: "-0.03em", lineHeight: 1.1,
             marginBottom: "1rem",
           }}>
@@ -821,6 +898,7 @@ export default function Start() {
             fontSize: 16, fontWeight: 700, cursor: "pointer",
             boxShadow: "0 4px 30px rgba(51,122,153,0.5)",
             background: "linear-gradient(135deg, #33DAA9, #3B82F6)",
+            maxWidth: "100%",
           }}>
             Build your interview profile →
           </button>
@@ -831,17 +909,9 @@ export default function Start() {
       </section>
 
       {/* ── FOOTER ───────────────────────────────────────────────────────── */}
-      <footer style={{
-        position: "relative", zIndex: 1,
-        borderTop: "1px solid #1E1E2E",
-        padding: "2rem 2.5rem",
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-        maxWidth: 1280, margin: "0 auto",
-      }}>
+      <footer className="footer-bar" style={{ position: "relative", zIndex: 1, borderTop: "1px solid #1E1E2E" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <div style={{
-            // width: 24, height: 24, borderRadius: 6,
-            // background: "linear-gradient(135deg, #7C3AED, #06B6D4)",
             display: "flex", alignItems: "center", justifyContent: "center",
           }}>
             <div className="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
@@ -853,13 +923,11 @@ export default function Start() {
           </span>
         </div>
         <div style={{ display: "flex", gap: "1.5rem" }}>
-          
-            <p style={{
-              color: "#444460", fontSize: 13, textDecoration: "none",
-              transition: "color 0.2s",
-            }}
-            >Made with ❤️ by Payal & Palak</p>
-          
+          <p style={{
+            color: "#444460", fontSize: 13, textDecoration: "none",
+            transition: "color 0.2s",
+          }}
+          >Made with ❤️ by Payal & Palak</p>
         </div>
       </footer>
     </>
