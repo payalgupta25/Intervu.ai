@@ -6,11 +6,12 @@ import { getParsedResume } from "../lib/resumeService";
 function normalizeSkills(rawSkills) {
   if (!Array.isArray(rawSkills)) return [];
 
-  const list = rawSkills
-    .map((s) => (typeof s === "string" ? s : s?.name))
-    .filter(Boolean);
+  const list = rawSkills.flatMap((s) => {
+    if (typeof s === "string") return [s];
+    if (Array.isArray(s?.technologies)) return s.technologies;
+    return s?.name ? [s.name] : [];
+  });
 
-  // Remove duplicates to prevent React key warnings
   return [...new Set(list)];
 }
 

@@ -227,7 +227,16 @@ function getSectionCount(key, value, parsedResume) {
 function getCategories(parsedResume) {
   const sections = parsedResume?.sections || {};
 
-  return Object.entries(sections).filter(([, value]) => getSectionCount(value) > 0);
+  const categories = Object.entries(sections).filter(
+    ([key, value]) => getSectionCount(key, value, parsedResume) > 0
+  );
+
+  // Skills live at root level, not inside sections — add it manually
+  if (Array.isArray(parsedResume?.skills) && parsedResume.skills.length > 0) {
+    categories.unshift(["Skills", parsedResume.skills]);
+  }
+
+  return categories;
 }
 
 export default function Categories() {
