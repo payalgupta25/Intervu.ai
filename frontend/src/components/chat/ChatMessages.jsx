@@ -11,7 +11,6 @@ export default function ChatMessages({ messages, sending }) {
 
   return (
     <div className="relative flex-1 overflow-y-auto bg-[#05080a]">
-      {/* faint HUD dot-grid */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(52,211,153,0.8)_1px,transparent_1px)] bg-[length:24px_24px] opacity-[0.035]" />
 
       <div className="relative z-10 mx-auto max-w-3xl p-6">
@@ -31,8 +30,8 @@ export default function ChatMessages({ messages, sending }) {
           </div>
         ) : (
           <div className="space-y-5">
-            {messages.map((message) => (
-              <MessageBubble key={message.id} message={message} />
+            {messages.map((message, idx) => (
+              <MessageBubble key={message.id || message.created_at || idx} message={message} />
             ))}
             <div ref={bottomRef} />
           </div>

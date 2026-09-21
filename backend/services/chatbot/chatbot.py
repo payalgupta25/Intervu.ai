@@ -1,149 +1,92 @@
 from datetime import datetime, timezone
-
-from langchain_core.messages import (
-    HumanMessage,
-    AIMessage,
-)
-
+from typing import List, Dict, Any
+from fastapi import HTTPException
 from config import supabase
-from .graph import graph
+from .llm import generate_chat_reply
+from .prompts import SYSTEM_PROMPT
+
+MAX_CONTEXT_MESSAGES = 20
 
 
-def chat(
-    user_id: str,
-    chat_id: str,
-    message: str,
-):
+def fetch_and_validate_chat_ownership(chat_id: str, user_id: str) -> Dict[str, Any]:
+    """Ensures chat exists and belongs to the specified user."""
+    try:
+        res = (
+            supabase.table("chats")
+            .select("*")
+            .eq("id", chat_id)
+            .eq("user_id", user_id)
+            .execute()
+        )
+        if not res.data or len(res.data) == 0:
+            raise HTTPException(status_code=404, detail="Chat not found or access denied")
+        return res.data[0]
+    except Exception as e:
+        if isinstance(e, HTTPException):
+            raise e
+        raise HTTPException(status_code=500, detail=f"Database lookup error: {str(e)}")
 
-    message = message.strip()
 
-    if not message:
-        raise ValueError("Message cannot be empty")
+def process_chat_message(user_id: str, chat_id: str, message: str) -> Dict[str, Any]:
+    cleaned_message = message.strip()
+    if not cleaned_message:
+        raise HTTPException(status_code=400, detail="Message cannot be empty")
 
-    # --------------------------------------------------
-    # Save user message
-    # --------------------------------------------------
+    # 1. Validate Ownership
+    chat_record = fetch_and_validate_chat_ownership(chat_id, user_id)
 
-    supabase.table(
-        "messages"
-    ).insert({
+    # 2. Insert User Message
+    supabase.table("messages").insert({
         "chat_id": chat_id,
         "role": "user",
-        "content": message,
+        "content": cleaned_message,
     }).execute()
 
-    # --------------------------------------------------
-    # Load complete history
-    # --------------------------------------------------
-
-    history = (
-        supabase
-        .table("messages")
-        .select("role,content")
+    # 3. Fetch Recent Context Window
+    history_res = (
+        supabase.table("messages")
+        .select("role, content")
         .eq("chat_id", chat_id)
-        .order("created_at")
+        .order("created_at", desc=True)
+        .limit(MAX_CONTEXT_MESSAGES)
         .execute()
     )
 
-    conversation = []
+    # Reverse to chronological order
+    raw_history = list(reversed(history_res.data or []))
 
-    for row in history.data:
+    formatted_messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    for row in raw_history:
+        formatted_messages.append({
+            "role": "assistant" if row["role"] == "assistant" else "user",
+            "content": row["content"],
+        })
 
-        if row["role"] == "user":
+    # 4. Invoke LLM
+    try:
+        ai_response = generate_chat_reply(formatted_messages)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"LLM Generation Error: {str(e)}")
 
-            conversation.append(
-                HumanMessage(
-                    content=row["content"]
-                )
-            )
-
-        else:
-
-            conversation.append(
-                AIMessage(
-                    content=row["content"]
-                )
-            )
-
-    # --------------------------------------------------
-    # Invoke LangGraph
-    # --------------------------------------------------
-
-    result = graph.invoke({
-
-        "user_id": user_id,
-
-        "chat_id": chat_id,
-
-        "messages": conversation,
-
-    })
-
-    ai_response = result["messages"][-1].content
-
-    # --------------------------------------------------
-    # Save assistant message
-    # --------------------------------------------------
-
-    supabase.table(
-        "messages"
-    ).insert({
+    # 5. Save Assistant Response
+    supabase.table("messages").insert({
         "chat_id": chat_id,
         "role": "assistant",
         "content": ai_response,
     }).execute()
 
-    # --------------------------------------------------
-    # Auto title
-    # --------------------------------------------------
+    # 6. Update Chat Metadata (Title + Timestamp)
+    update_payload: Dict[str, Any] = {
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
 
-    chat = (
-        supabase
-        .table("chats")
-        .select("title")
-        .eq("id", chat_id)
-        .single()
-        .execute()
-    )
+    if chat_record.get("title") == "New Chat":
+        update_payload["title"] = " ".join(cleaned_message.split()[:6])[:50]
 
-    if chat.data["title"] == "New Chat":
-
-        title = " ".join(
-            message.split()[:6]
-        )[:50]
-
-        supabase.table(
-            "chats"
-        ).update({
-            "title": title
-        }).eq(
-            "id",
-            chat_id
-        ).execute()
-
-    # --------------------------------------------------
-    # Update timestamp
-    # --------------------------------------------------
-
-    supabase.table(
-        "chats"
-    ).update({
-        "updated_at": datetime.now(
-            timezone.utc
-        ).isoformat()
-    }).eq(
-        "id",
-        chat_id
-    ).execute()
+    supabase.table("chats").update(update_payload).eq("id", chat_id).execute()
 
     return {
-    "chat_id": chat_id,
-    "user_message": {
-        "role": "user",
-        "content": message,
-    },
-    "assistant_message": {
-        "role": "assistant",
-        "content": ai_response,
-    },
-}
+        "chat_id": chat_id,
+        "user_message": {"role": "user", "content": cleaned_message},
+        "assistant_message": {"role": "assistant", "content": ai_response},
+    }
