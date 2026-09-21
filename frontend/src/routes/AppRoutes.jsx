@@ -13,6 +13,7 @@ import RepoInterview from '../pages/RepoInterview';
 import Categories from "../pages/Categories.jsx";
 import Skills from "../pages/Skills.jsx";
 import SkillPractice from "../pages/SkillPractice.jsx";
+import ResumeSectionPractice from "../pages/ResumeSectionPractice.jsx";
 
 export default function AppRoutes() {
   return (
@@ -45,6 +46,10 @@ export default function AppRoutes() {
             <SkillPractice />
           </ProtectedRoute>
         }
+      />
+      <Route
+        path="/practice/section/:sectionName"
+        element={<ProtectedRoute><ResumeSectionPractice /></ProtectedRoute>}
       />
 
 

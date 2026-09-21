@@ -359,7 +359,8 @@ export default function Categories() {
                   if (lowerKey.includes("skill")) {
                     navigate("/practice/skills");
                   } else {
-                    navigate(`/practice/${normalizedKey}`);
+                    // Section names are data from the resume, not a fixed route list.
+                    navigate(`/practice/section/${encodeURIComponent(key)}`);
                   }
                 }}
                 className="group text-left rounded-xl border border-white/10 bg-[#0a0a0a] p-6 transition-all duration-200 hover:border-emerald-400/40 hover:-translate-y-1 flex flex-col"
