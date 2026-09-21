@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Terminal, X, Maximize2, Circle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -22,7 +21,6 @@ export default function FloatingChat() {
   useEffect(() => {
     if (open) {
       initializeChat();
-      // let the panel render at scale-95/opacity-0 first, then transition in
       requestAnimationFrame(() => setMounted(true));
     } else {
       setMounted(false);
@@ -44,20 +42,51 @@ export default function FloatingChat() {
       const history = await getMessages(id);
       setMessages(history);
     } catch (err) {
-      console.error(err);
+      console.error("Error initializing widget chat:", err);
     }
   }
 
   async function handleSend(content) {
-    if (!chatId) return;
+    let currentChatId = chatId;
+
+    // Fallback: create chat if session storage / initial fetch was missed
+    if (!currentChatId) {
+      try {
+        const chat = await createChat();
+        currentChatId = chat.id;
+        setChatId(currentChatId);
+        sessionStorage.setItem("widget_chat_id", currentChatId);
+      } catch (err) {
+        console.error("Failed to create chat:", err);
+        return;
+      }
+    }
+
+    const optimisticUserMessage = {
+      id: `user-${Date.now()}`,
+      role: "user",
+      content,
+    };
+
+    // 1. Instantly render user message on screen
+    setMessages((prev) => [...prev, optimisticUserMessage]);
+    setSending(true);
 
     try {
-      setSending(true);
-      await sendMessage(chatId, content);
-      const history = await getMessages(chatId);
-      setMessages(history);
+      const result = await sendMessage(currentChatId, content);
+
+      // 2. Append AI response from backend
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `assistant-${Date.now()}`,
+          ...result.assistant_message,
+        },
+      ]);
     } catch (err) {
-      console.error(err);
+      console.error("Failed to send message:", err);
+      // Rollback user message on failure
+      setMessages((prev) => prev.filter((m) => m.id !== optimisticUserMessage.id));
     } finally {
       setSending(false);
     }
@@ -86,7 +115,7 @@ export default function FloatingChat() {
           : "opacity-0 scale-95 translate-y-2"
       }`}
     >
-      {/* Header styled like the terminal window from the hero */}
+      {/* Header */}
       <div className="relative flex items-center justify-between border-b border-emerald-500/10 bg-white/[0.02] px-4 py-3.5 shrink-0">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5">
