@@ -1,12 +1,6 @@
-import os
+from services.llm_service import generate_llm_text
 
-from dotenv import load_dotenv
-from langchain_groq import ChatGroq
 
-load_dotenv()
-
-llm = ChatGroq(
-    model="llama-3.1-8b-instant",
-    api_key=os.getenv("GROQ_API_KEY"),
-    temperature=0.3,
-)
+def generate_chat_reply(messages: list[dict[str, str]]) -> str:
+    """Chat entry point backed by Groq with Gemini fallback."""
+    return generate_llm_text(messages)
