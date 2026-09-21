@@ -1,7 +1,9 @@
 import os
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from groq import Groq
+from dotenv import load_dotenv
 
+load_dotenv()
 router = APIRouter(prefix="/speech", tags=["speech"])
 
 # Initialize Groq client

@@ -1,73 +1,79 @@
-import os
+"""Provider layer shared by resume parsing, question generation and chat."""
 import json
+import logging
+import os
 import re
 import time
-import logging
-from openai import OpenAI
-from groq import Groq
+from typing import Any
+
 from dotenv import load_dotenv
+from groq import Groq
 
 load_dotenv()
 
 logger = logging.getLogger("llm_service")
-
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.1:8b")
-
-ollama_client = OpenAI(
-    base_url=OLLAMA_BASE_URL,
-    api_key="ollama"
-)
-
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
-groq_client = Groq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
 
 
 def clean_json_string(text: str) -> str:
+    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.IGNORECASE)
     match = re.search(r"\{.*\}", text, re.DOTALL)
-    if match:
-        text = match.group(0)
-    return text.replace("\r\n", "\n").replace("\r", "\n")
+    return (match.group(0) if match else text).replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _groq_completion(messages: list[dict[str, str]], *, json_mode: bool) -> str:
+    if not GROQ_API_KEY:
+        raise RuntimeError("GROQ_API_KEY is not configured")
+    kwargs: dict[str, Any] = {"model": GROQ_MODEL, "messages": messages, "temperature": 0.2}
+    if json_mode:
+        kwargs["response_format"] = {"type": "json_object"}
+    response = Groq(api_key=GROQ_API_KEY).chat.completions.create(**kwargs)
+    return response.choices[0].message.content or ""
+
+
+def _gemini_completion(messages: list[dict[str, str]], *, json_mode: bool) -> str:
+    if not GEMINI_API_KEY:
+        raise RuntimeError("GEMINI_API_KEY is not configured")
+    # Lazy import keeps a Groq-only deployment from failing at startup.
+    from google import genai
+    transcript = "\n\n".join(f"{m['role'].upper()}: {m['content']}" for m in messages)
+    config: dict[str, Any] = {"temperature": 0.2}
+    if json_mode:
+        config["response_mime_type"] = "application/json"
+    response = genai.Client(api_key=GEMINI_API_KEY).models.generate_content(
+        model=GEMINI_MODEL, contents=transcript, config=config
+    )
+    if not response.text:
+        raise RuntimeError("Gemini returned an empty response")
+    return response.text
+
+
+def _generate(messages: list[dict[str, str]], *, json_mode: bool) -> str:
+    errors = []
+    for provider in (_groq_completion, _gemini_completion):
+        for attempt in range(2):
+            try:
+                return provider(messages, json_mode=json_mode)
+            except Exception as exc:
+                if "429" in str(exc) and attempt == 0:
+                    time.sleep(1)
+                    continue
+                logger.warning("%s failed: %s", provider.__name__, exc)
+                errors.append(str(exc))
+                break
+    raise RuntimeError("No LLM provider is available. Set GROQ_API_KEY or GEMINI_API_KEY. " + " | ".join(errors))
+
+
+def generate_llm_text(messages: list[dict[str, str]]) -> str:
+    return _generate(messages, json_mode=False)
 
 
 def generate_llm_json(prompt: str, system_prompt: str = "You are a helpful assistant.") -> dict:
-    
-    # 1. TRY GROQ WITH RETRY
-    if groq_client:
-        for attempt in range(2):
-            try:
-                response = groq_client.chat.completions.create(
-                    model=GROQ_MODEL,
-                    messages=[
-                        {"role": "system", "content": system_prompt + " Return ONLY valid JSON."},
-                        {"role": "user", "content": prompt}
-                    ],
-                    response_format={"type": "json_object"},
-                    temperature=0.1
-                )
-                content = response.choices[0].message.content
-                return json.loads(clean_json_string(content))
-            except Exception as groq_err:
-                if "429" in str(groq_err) and attempt == 0:
-                    time.sleep(2) # Brief wait before retrying or failing over
-                    continue
-                logger.warning(f"Groq unavailable/rate limited: {groq_err}. Switching to Local Ollama.")
-                break
-
-    # 2. LOCAL OLLAMA FALLBACK
-    try:
-        response = ollama_client.chat.completions.create(
-            model=OLLAMA_MODEL,
-            messages=[
-                {"role": "system", "content": system_prompt + " Return ONLY valid JSON."},
-                {"role": "user", "content": prompt}
-            ],
-            response_format={"type": "json_object"},
-            temperature=0.1
-        )
-        content = response.choices[0].message.content
-        return json.loads(clean_json_string(content))
-    except Exception as ollama_err:
-        logger.error(f"Ollama local execution failed: {ollama_err}")
-        raise RuntimeError("All LLM providers failed.")
+    messages = [
+        {"role": "system", "content": system_prompt + " Return only valid JSON."},
+        {"role": "user", "content": prompt},
+    ]
+    return json.loads(clean_json_string(_generate(messages, json_mode=True)))
