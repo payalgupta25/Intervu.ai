@@ -14,6 +14,7 @@ import Categories from "../pages/Categories.jsx";
 import Skills from "../pages/Skills.jsx";
 import SkillPractice from "../pages/SkillPractice.jsx";
 import ResumeSectionPractice from "../pages/ResumeSectionPractice.jsx";
+import KnowledgeGraph from "../components/KnowledgeGraph.jsx";
 
 export default function AppRoutes() {
   return (
@@ -44,6 +45,14 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute>
             <SkillPractice />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/practice/skills/:skill/knowledge-graph"
+        element={
+          <ProtectedRoute>
+            <KnowledgeGraph />  
           </ProtectedRoute>
         }
       />

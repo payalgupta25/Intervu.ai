@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Code2, ChevronRight, Terminal } from "lucide-react";
+import { ArrowLeft, Code2, ChevronRight, Terminal,Braces } from "lucide-react";
 import { getParsedResume } from "../lib/resumeService";
 
 function normalizeSkills(rawSkills) {
@@ -43,6 +43,11 @@ export default function Skills() {
       mounted = false;
     };
   }, []);
+    const handleGraph = (skill) => {
+      navigate(
+        `/practice/skills/${encodeURIComponent(skill)}/knowledge-graph`
+      );
+    };
 
   // ---------- Loading state ----------
   if (loading) {
@@ -145,14 +150,31 @@ export default function Skills() {
               <p className="mt-2 text-sm text-slate-400 flex-1">
                 Practice interview questions
               </p>
+<div className="flex justify-between items-center mt-6">
 
-              <span className="mt-6 inline-flex items-center gap-1 font-medium text-emerald-400 text-sm">
-                Start Practice
-                <ChevronRight
-                  size={16}
-                  className="transition-transform group-hover:translate-x-1"
-                />
-              </span>
+  <span className="inline-flex items-center gap-1 font-medium text-emerald-400 text-sm">
+    Start Practice
+    <ChevronRight 
+      size={16} 
+      className="transition-transform group-hover:translate-x-1" 
+    />
+  </span>
+
+  <span
+    onClick={(e) => {
+      e.stopPropagation();
+      handleGraph(skill);
+    }}
+    className="p-2 rounded-lg border border-white/10 hover:border-emerald-400/40 hover:bg-emerald-400/10 transition cursor-pointer"
+    title="Open Knowledge Graph"
+  >
+    <Braces
+      size={18}
+      className="text-slate-400 hover:text-emerald-400"
+    />
+  </span>
+
+</div>
             </button>
           ))}
         </div>
