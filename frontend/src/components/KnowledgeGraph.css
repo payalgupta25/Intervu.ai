@@ -1,0 +1,278 @@
+.kg-page {
+  width: 100%;
+  height: 100vh;
+
+  background: #050505;
+
+  color: white;
+
+  position: relative;
+
+  overflow: hidden;
+}
+
+
+/* =========================
+   HEADER
+========================= */
+
+.kg-header {
+  position: absolute;
+
+  top: 0;
+  left: 0;
+  right: 0;
+
+  z-index: 20;
+
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+  padding: 24px 32px;
+
+  pointer-events: none;
+}
+
+
+.kg-back {
+  pointer-events: auto;
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  background: transparent;
+
+  border: none;
+
+  color: #888;
+
+  cursor: pointer;
+
+  font-size: 14px;
+}
+
+
+.kg-back:hover {
+  color: white;
+}
+
+
+.kg-title {
+  padding: 12px 20px;
+
+  border: 1px solid #222;
+
+  border-radius: 12px;
+
+  background: rgba(5, 5, 5, 0.9);
+
+  backdrop-filter: blur(10px);
+}
+
+
+.kg-title span {
+  color: #00e5c3;
+
+  font-weight: 600;
+}
+
+
+.kg-title small {
+  color: #666;
+
+  margin-left: 10px;
+}
+
+
+/* =========================
+   NODES
+========================= */
+
+.kg-node {
+  position: relative;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  padding: 12px 20px;
+
+  border-radius: 12px;
+
+  font-size: 13px;
+
+  white-space: nowrap;
+
+  transition: all 0.2s ease;
+}
+
+
+/* ROOT */
+
+.kg-root-node {
+
+  min-width: 150px;
+
+  min-height: 52px;
+
+  background: #071c19;
+
+  border: 1px solid #00e5c3;
+
+  color: #00e5c3;
+
+  font-size: 16px;
+
+  font-weight: 700;
+
+  box-shadow:
+    0 0 25px rgba(0, 229, 195, 0.08);
+}
+
+
+/* CONCEPT */
+
+.kg-concept-node {
+
+  min-width: 130px;
+
+  min-height: 44px;
+
+  background: #111;
+
+  border: 1px solid #6d4aff;
+
+  color: #ddd;
+
+  font-weight: 500;
+}
+
+
+/* LEAF */
+
+.kg-leaf-node {
+
+  min-width: 100px;
+
+  min-height: 38px;
+
+  background: #0b0b0b;
+
+  border: 1px solid #292929;
+
+  color: #888;
+
+  font-size: 12px;
+}
+
+
+.kg-node:hover {
+
+  transform: translateY(-2px);
+
+  border-color: #00e5c3;
+
+}
+
+
+/* =========================
+   HANDLES
+========================= */
+
+.kg-node .react-flow__handle {
+
+  width: 6px;
+
+  height: 6px;
+
+  background: #555;
+
+  border: none;
+}
+
+
+/* =========================
+   EDGES
+========================= */
+
+.react-flow__edge-path {
+
+  stroke: #333;
+
+  stroke-width: 1.5;
+}
+
+
+/* =========================
+   CONTROLS
+========================= */
+
+.react-flow__controls {
+
+  background: #111;
+
+  border: 1px solid #222;
+
+  box-shadow: none;
+}
+
+
+.react-flow__controls-button {
+
+  background: #111;
+
+  border-bottom: 1px solid #222;
+
+  color: #aaa;
+}
+
+
+.react-flow__controls-button:hover {
+
+  background: #1b1b1b;
+
+}
+
+
+/* =========================
+   MINIMAP
+========================= */
+
+.react-flow__minimap {
+
+  background: #080808;
+
+  border: 1px solid #222;
+
+  border-radius: 10px;
+
+}
+
+
+/* =========================
+   LOADING
+========================= */
+
+.kg-loading,
+.kg-error {
+
+  width: 100%;
+
+  height: 100vh;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  color: #777;
+}
