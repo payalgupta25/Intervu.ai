@@ -24,6 +24,48 @@ class ResumeSectionRequest(BaseModel):
     question_count: int = Field(default=20, ge=10, le=50)
 
 
+
+@router.get("/knowledge-graph/{skill}")
+async def get_knowledge_graph(skill: str):
+
+    skill_key = skill.strip().lower()
+
+    try:
+        result = (
+            supabase
+            .table("skill_knowledge")
+            .select("skill_name, knowledge_graph")
+            .eq("skill_name", skill_key)
+            .limit(1)
+            .execute()
+        )
+
+        if not result.data:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No knowledge graph found for '{skill_key}'"
+            )
+
+        row = result.data[0]
+
+        return {
+            "skill_name": row["skill_name"],
+            "knowledge_graph": row["knowledge_graph"]
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        print("Knowledge graph retrieval failed:", e)
+
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to retrieve knowledge graph"
+        )
+
+
+
 def _find_section(parsed_resume: dict, section_name: str):
     """Case-insensitive lookup preserves arbitrary original section headings."""
     sections = parsed_resume.get("sections") or {}

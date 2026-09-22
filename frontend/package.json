@@ -10,13 +10,16 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@dagrejs/dagre": "^3.1.1",
     "@gsap/react": "^2.1.2",
     "@supabase/supabase-js": "^2.108.2",
     "@tailwindcss/vite": "^4.3.2",
+    "@xyflow/react": "^12.11.6",
     "gsap": "^3.15.0",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.22.0",
     "react": "^19.2.7",
+    "react-d3-tree": "^3.6.7",
     "react-dom": "^19.2.7",
     "react-hot-toast": "^2.6.0",
     "react-router-dom": "^7.18.0"
