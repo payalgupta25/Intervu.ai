@@ -252,9 +252,9 @@ export default function KnowledgeGraph() {
         const decodedSkill =
           decodeURIComponent(skill);
 
-
+        const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
         const response = await fetch(
-          `http://127.0.0.1:8000/practice/knowledge-graph/${encodeURIComponent(
+          `${API}/practice/knowledge-graph/${encodeURIComponent(
             decodedSkill
           )}`
         );
