@@ -13,6 +13,7 @@ from routes.repo import router as github_router
 from routes.chat import router as chat_router
 from routes.interview import router as interview_router
 from routes.test import router as test_router
+from routes.mock import router as mock_router
 
 from services.resume_embeddings import generate_embeddings
 from services.resume_parser import extract_resume_text
@@ -82,6 +83,8 @@ app.include_router(
 app.include_router(speech_router)
 
 app.include_router(interview_router)
+
+app.include_router(mock_router)
 
 app.include_router(test_router)
 
