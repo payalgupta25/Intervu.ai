@@ -165,12 +165,12 @@ export default function Skills() {
       e.stopPropagation();
       handleGraph(skill);
     }}
-    className="p-2 rounded-lg border border-white/10 hover:border-emerald-400/40 hover:bg-emerald-400/10 transition cursor-pointer"
+    className="p-2 rounded-lg  border border-white/10 hover:border-emerald-400/40 hover:bg-emerald-400/10 transition cursor-pointer"
     title="Open Knowledge Graph"
   >
     <Braces
       size={18}
-      className="text-slate-400 hover:text-emerald-400"
+      className="text-emerald-400 hover:text-emerald-400"
     />
   </span>
 
