@@ -1,5 +1,5 @@
+# backend/services/interview/state.py
 from typing import TypedDict
-
 
 class InterviewState(TypedDict, total=False):
     user_id: str
