@@ -8,7 +8,9 @@ class InterviewState(TypedDict, total=False):
     domains: list[str]
 
     context: dict
+    question_plan: dict
 
+    current_question_index: int
     current_question: str
     candidate_answer: str
 

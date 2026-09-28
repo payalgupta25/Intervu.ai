@@ -10,14 +10,14 @@ api_key = os.getenv("GEMINI_API_KEY")
 
 # 1. Standard Chatbot LLM (Conversational)
 llm = ChatGoogleGenerativeAI(
-    model="gemini-3.8-flash-tts",
+    model="gemini-3.5-flash-lite",
     google_api_key=api_key,
     temperature=0.7,
 )
 
 # 2. Specialized Mock Interview Evaluator LLM (Deterministic + Low Temp)
 interview_llm = ChatGoogleGenerativeAI(
-    model="gemini-3.8-flash-tts",
+    model="gemini-3.5-flash-lite",
     google_api_key=api_key,
     temperature=0.2,
 )

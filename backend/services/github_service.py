@@ -28,7 +28,7 @@ def clone_repo(repo_url: str) -> dict:
                 rel_path = os.path.relpath(file_path, temp_dir)
 
                 try:
-                    with open(file_path, 'r', encoding='utf-8') as f:
+                    with open(file_path, 'r', encoding='utf-8', errors="ignore") as f:
                         # Limit to 12KB per file to avoid memory overflow on huge repos
                         content = f.read(12000)
                         repo_data[rel_path] = content

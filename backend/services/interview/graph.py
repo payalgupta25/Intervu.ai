@@ -16,6 +16,10 @@ from services.interview.nodes.create_session import (
 )
 
 
+from services.interview.nodes.generate_questions import (
+    generate_questions_node
+)
+
 def build_interview_graph():
 
     graph = StateGraph(
@@ -36,6 +40,11 @@ def build_interview_graph():
         create_session_node
     )
 
+    graph.add_node(
+        "generate_questions",
+        generate_questions_node
+    )
+
     # ---------------------------------------------
     # Edges
     # ---------------------------------------------
@@ -52,6 +61,11 @@ def build_interview_graph():
 
     graph.add_edge(
         "create_session",
+        "generate_questions"
+    )
+
+    graph.add_edge(
+        "generate_questions",
         END
     )
 

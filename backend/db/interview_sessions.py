@@ -2,6 +2,59 @@
 
 from config import supabase
 
+def update_question_plan(
+    session_id: str,
+    question_plan: dict
+):
+
+    print("\n========== UPDATE QUESTION PLAN ==========")
+    print("SESSION ID:", session_id)
+    print("QUESTION COUNT:", len(
+        question_plan.get("questions", [])
+    ))
+    print("==========================================\n")
+    
+    response = (
+        supabase
+        .table("interview_sessions")
+        .update({
+            "question_plan": question_plan
+        })
+        .eq("id", session_id)
+        .execute()
+    )
+
+    print("DB UPDATE RESPONSE:", response.data)
+
+    if not response.data:
+        raise ValueError(
+            "Interview session not found while saving question plan"
+        )
+
+    return response.data[0]
+
+def save_question_plan(session_id: str, question_plan: dict):
+    if not session_id:
+        raise ValueError("session_id is required")
+
+    if not question_plan:
+        raise ValueError("question_plan is required")
+
+    response = (
+        supabase
+        .table("interview_sessions")
+        .update({
+            "question_plan": question_plan
+        })
+        .eq("id", session_id)
+        .execute()
+    )
+
+    if not response.data:
+        raise ValueError("Failed to save question plan")
+
+    return response.data[0]
+
 def get_interview_domain(user_id: str):
     target_roles = get_target_roles(user_id)
 
