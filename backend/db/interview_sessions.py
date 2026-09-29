@@ -2,6 +2,73 @@
 
 from config import supabase
 
+from config import supabase
+
+
+def append_follow_up(
+    session_id: str,
+    question_id: str,
+    follow_up: dict,
+):
+    response = (
+        supabase
+        .table("interview_sessions")
+        .select("question_plan")
+        .eq("id", session_id)
+        .single()
+        .execute()
+    )
+
+    session = response.data
+
+    if not session:
+        raise ValueError("Interview session not found")
+
+    question_plan = session.get("question_plan")
+
+    if not isinstance(question_plan, dict):
+        raise ValueError("Question plan is missing")
+
+    questions = question_plan.get("questions")
+
+    if not isinstance(questions, list):
+        raise ValueError("Invalid question plan")
+
+    target_question = None
+
+    for question in questions:
+        if question.get("id") == question_id:
+            target_question = question
+            break
+
+    if not target_question:
+        raise ValueError(
+            f"Question {question_id} not found"
+        )
+
+    if "follow_ups" not in target_question:
+        target_question["follow_ups"] = []
+
+    target_question["follow_ups"].append(follow_up)
+
+    updated = (
+        supabase
+        .table("interview_sessions")
+        .update({
+            "question_plan": question_plan
+        })
+        .eq("id", session_id)
+        .execute()
+    )
+
+    if not updated.data:
+        raise ValueError(
+            "Failed to update question plan"
+        )
+
+    return updated.data[0]
+
+
 def update_question_plan(
     session_id: str,
     question_plan: dict
