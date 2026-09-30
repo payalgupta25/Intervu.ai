@@ -82,9 +82,9 @@ app.include_router(
 
 app.include_router(speech_router)
 
-app.include_router(interview_router)
-
 app.include_router(mock_router)
+
+app.include_router(interview_router)
 
 app.include_router(test_router)
 
