@@ -1,5 +1,6 @@
 # backend/services/interview/nodes/generate_questions.py
 
+from typing import Union
 from pydantic import BaseModel, Field
 from services.chatbot.llm import interview_llm
 from db.interview_sessions import update_question_plan
@@ -12,7 +13,7 @@ class GeneratedQuestion(BaseModel):
 
 
 class GeneratedQuestions(BaseModel):
-    questions: list[GeneratedQuestion]
+    questions: list[Union[GeneratedQuestion, str]]
 
 
 def generate_questions_node(state):
@@ -75,7 +76,8 @@ Target roles:
 Candidate context:
 {context}
 
-Return ONLY the questions.
+Return ONLY a valid JSON object matching:
+{{"questions": [{{"question": "..."}}]}}
 """
 
     result = structured_llm.invoke(prompt)
@@ -87,8 +89,12 @@ Return ONLY the questions.
     questions = []
 
     for index, item in enumerate(result.questions, start=1):
-
-        question = item.question.strip()
+        if isinstance(item, GeneratedQuestion):
+            question = item.question.strip()
+        elif isinstance(item, dict):
+            question = item.get("question", "").strip()
+        else:
+            question = str(item).strip()
 
         if not question:
             continue
