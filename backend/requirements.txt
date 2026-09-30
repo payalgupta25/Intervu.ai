@@ -18,3 +18,4 @@ langchain-google-genai
 langchain-groq
 langgraph
 trafilatura
+edge-tts
