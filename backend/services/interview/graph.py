@@ -37,10 +37,12 @@ from services.interview.nodes.generate_follow_up import (
 
 checkpointer = InMemorySaver()
 def route_after_evaluation(state):
-    if (
-        state.get("should_follow_up")
-        and state.get("current_question_type") != "follow_up"
-    ):
+    current_type = state.get("current_question_type")
+    qid = str(state.get("question_id", ""))
+    is_follow_up = (current_type == "follow_up") or ("_f" in qid) or ("_followup" in qid)
+
+    # Only follow up if suggested by evaluation AND this was not already a follow-up
+    if state.get("should_follow_up") and not is_follow_up:
         return "follow_up"
 
     return "next_question"
@@ -119,10 +121,10 @@ def build_interview_graph():
         },
     )
 
-    # graph.add_edge(
-    #     "generate_follow_up",
-    #     END
-    # )
+    graph.add_edge(
+        "generate_follow_up",
+        END
+    )
 
     graph.add_edge(
         "serve_question",
