@@ -2,8 +2,6 @@
 
 from config import supabase
 
-from config import supabase
-
 
 def append_follow_up(
     session_id: str,
@@ -40,6 +38,12 @@ def append_follow_up(
         if question.get("id") == question_id:
             target_question = question
             break
+        for fu in question.get("follow_ups", []):
+            if fu.get("id") == question_id:
+                target_question = question
+                break
+        if target_question:
+            break
 
     if not target_question:
         raise ValueError(
@@ -49,7 +53,18 @@ def append_follow_up(
     if "follow_ups" not in target_question:
         target_question["follow_ups"] = []
 
-    target_question["follow_ups"].append(follow_up)
+    # Update if existing ID, or append if new
+    follow_up_id = follow_up.get("id")
+    existing_index = None
+    for idx, item in enumerate(target_question["follow_ups"]):
+        if item.get("id") == follow_up_id:
+            existing_index = idx
+            break
+
+    if existing_index is not None:
+        target_question["follow_ups"][existing_index] = follow_up
+    else:
+        target_question["follow_ups"].append(follow_up)
 
     updated = (
         supabase
@@ -65,6 +80,85 @@ def append_follow_up(
         raise ValueError(
             "Failed to update question plan"
         )
+
+    return updated.data[0]
+
+
+def record_answer_evaluation(
+    session_id: str,
+    question_id: str,
+    answer: str,
+    evaluation: dict,
+):
+    response = (
+        supabase
+        .table("interview_sessions")
+        .select("question_plan")
+        .eq("id", session_id)
+        .single()
+        .execute()
+    )
+
+    session = response.data
+    if not session:
+        raise ValueError("Interview session not found")
+
+    question_plan = session.get("question_plan")
+    if not isinstance(question_plan, dict):
+        raise ValueError("Question plan is missing")
+
+    questions = question_plan.get("questions", [])
+    found = False
+
+    for question in questions:
+        if question.get("id") == question_id:
+            question["candidate_answer"] = answer
+            question["evaluation"] = evaluation
+            found = True
+            break
+        for fu in question.get("follow_ups", []):
+            if fu.get("id") == question_id:
+                fu["candidate_answer"] = answer
+                fu["evaluation"] = evaluation
+                found = True
+                break
+        if found:
+            break
+
+    if not found:
+        raise ValueError(f"Question {question_id} not found in question plan")
+
+    # Calculate average score across evaluated questions
+    scores = []
+    for q in questions:
+        if q.get("evaluation") and "technical_accuracy" in q["evaluation"]:
+            try:
+                scores.append(float(q["evaluation"]["technical_accuracy"]))
+            except (ValueError, TypeError):
+                pass
+        for fu in q.get("follow_ups", []):
+            if fu.get("evaluation") and "technical_accuracy" in fu["evaluation"]:
+                try:
+                    scores.append(float(fu["evaluation"]["technical_accuracy"]))
+                except (ValueError, TypeError):
+                    pass
+
+    total_score = round(sum(scores) / len(scores), 2) if scores else None
+
+    update_payload = {"question_plan": question_plan}
+    if total_score is not None:
+        update_payload["total_score"] = total_score
+
+    updated = (
+        supabase
+        .table("interview_sessions")
+        .update(update_payload)
+        .eq("id", session_id)
+        .execute()
+    )
+
+    if not updated.data:
+        raise ValueError("Failed to save answer and evaluation")
 
     return updated.data[0]
 
@@ -193,7 +287,7 @@ def get_session(session_id: str):
             "Interview session not found"
         )
 
-    return result.data[0]
+    return result.data if isinstance(result.data, dict) else result.data[0]
 
 
 def update_session(
@@ -214,3 +308,28 @@ def update_session(
         )
 
     return result.data[0]
+
+
+def get_user_sessions(user_id: str):
+    result = (
+        supabase
+        .table("interview_sessions")
+        .select("id, domain, status, total_score, created_at, updated_at")
+        .eq("user_id", user_id)
+        .order("created_at", desc=True)
+        .execute()
+    )
+    return result.data or []
+
+
+def get_latest_session(user_id: str):
+    result = (
+        supabase
+        .table("interview_sessions")
+        .select("*")
+        .eq("user_id", user_id)
+        .order("created_at", desc=True)
+        .limit(1)
+        .execute()
+    )
+    return result.data[0] if result.data else None
