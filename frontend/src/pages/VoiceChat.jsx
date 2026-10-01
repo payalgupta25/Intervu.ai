@@ -6,6 +6,8 @@ import {
     Send,
 } from "lucide-react";
 
+// TODO: i dont know the ans , i didnt understand ur ans , you tell what it is
+
 function VoiceChat() {
 
     const [recording, setRecording] = useState(false);

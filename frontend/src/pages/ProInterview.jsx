@@ -675,7 +675,7 @@ export default function ProInterview() {
         </nav>
 
         {/* Lobby Content */}
-        <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-12 max-w-4xl mx-auto text-center">
+        <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-6 max-w-4xl mx-auto text-center">
           {/* Eyebrow */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 text-xs font-mono text-emerald-300 mb-6 shadow-[0_0_20px_rgba(0,255,153,0.15)]">
             <Sparkles size={14} className="text-emerald-400" />
@@ -686,12 +686,12 @@ export default function ProInterview() {
             Simulate A Real <span className="text-emerald-400">Technical Voice Interview</span>
           </h1>
 
-          <p className="text-zinc-400 text-base sm:text-lg max-w-2xl leading-relaxed mb-10">
-            Pure conversational voice experience. The AI interviewer speaks questions aloud to you, you respond using your microphone with Whisper STT, and LangGraph evaluates your answers in real time.
+          <p className="text-zinc-400 text-base sm:text-lg max-w-2xl leading-relaxed mb-5">
+            Pure conversational voice experience. The AI interviewer speaks questions aloud, you respond, and LangGraph evaluates in real time.
           </p>
 
           {/* Candidate Context Briefing Card */}
-          <div className="w-full bg-[#0a0f0c] border border-emerald-500/20 rounded-2xl p-6 sm:p-8 mb-10 text-left shadow-2xl">
+          <div className="w-full bg-[#0a0f0c] border border-emerald-500/20 rounded-2xl p-4 sm:p-8 mb-6 text-left shadow-2xl">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-emerald-500/15">
               <div>
                 <span className="text-xs font-mono text-zinc-500 uppercase tracking-widest block mb-1">
@@ -836,9 +836,7 @@ export default function ProInterview() {
         </header>
 
         {/* Main Workspace */}
-        <main className="flex-1 flex flex-col max-w-4xl w-full mx-auto p-4 sm:p-8 overflow-y-auto">
-          {/* Previous Evaluation Feedback (If an answer was evaluated right before) */}
-          {lastEvaluation && (
+          {/* {lastEvaluation && (
             <div className="mb-6 p-5 rounded-2xl bg-[#0c1410] border border-emerald-500/30 animate-in fade-in slide-in-from-top-3 duration-300 shadow-lg">
               <div className="flex items-center justify-between mb-3 pb-3 border-b border-emerald-500/15">
                 <span className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-emerald-400">
@@ -871,12 +869,14 @@ export default function ProInterview() {
                 </div>
               )}
             </div>
-          )}
+          )} */}
+        <main className="flex-1 flex flex-row max-h-screen min-w-screen w-full mx-auto p-4 sm:p-8 overflow-y-auto gap-6">
+          {/* Previous Evaluation Feedback (If an answer was evaluated right before) */}
 
           {/* ========================================================= */}
           {/* AI INTERVIEWER VOICE STAGE (Question in Voice Form)        */}
           {/* ========================================================= */}
-          <div className="bg-[#0a0f0c] border border-emerald-500/20 rounded-3xl p-6 sm:p-8 mb-6 shadow-xl relative overflow-hidden">
+          <div className="bg-[#0a0f0c] border border-emerald-500/20 flex-1 rounded-3xl p-6 sm:p-8 mb-6 shadow-xl relative overflow-hidden">
             {/* Top Question Tag & Header */}
             <div className="flex items-center justify-between gap-4 mb-6">
               <div className="flex items-center gap-2">
@@ -1015,7 +1015,7 @@ export default function ProInterview() {
           {/* ========================================================= */}
           {/* CANDIDATE VOICE RESPONSE (Microphone + STT Transcription)  */}
           {/* ========================================================= */}
-          <div className="bg-[#070b09] border border-emerald-500/20 rounded-3xl p-6 sm:p-8 shadow-xl flex-1 flex flex-col justify-between">
+          <div className="bg-[#070b09] border border-emerald-500/20 rounded-3xl p-6 sm:p-8 mb-6 shadow-xl flex-1 flex flex-col justify-between">
             {/* Header */}
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/5">
               <span className="flex items-center gap-2 text-xs font-mono text-zinc-400 font-semibold uppercase tracking-wider">
