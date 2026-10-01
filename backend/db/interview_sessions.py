@@ -1,7 +1,7 @@
 # db/interview_sessions.py
 
 from config import supabase
-
+    
 
 def append_follow_up(
     session_id: str,
