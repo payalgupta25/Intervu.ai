@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Sparkles,
   Send,
+  Bot,
   Terminal,
   CheckCircle2,
   AlertCircle,
@@ -913,23 +914,27 @@ export default function ProInterview() {
             {/* AI Voice Agent Centerpiece */}
             <div className="flex flex-col items-center justify-center py-6 text-center">
               {/* Animated Speaking / Listening Orb */}
+                <div className="flex flex-row items-center">
               <div className="relative mb-6">
-                {/* Pulsing ring aura */}
-                {isAiSpeaking && (
+                {/* {isAiSpeaking && (
                   <div className="absolute inset-0 rounded-full bg-emerald-400/20 animate-audio-pulse scale-150 pointer-events-none" />
-                )}
+                  )} */}
 
                 <div
-                  className={`w-28 h-28 rounded-full flex flex-col items-center justify-center transition-all duration-500 shadow-2xl relative z-10 ${
+                  className={`w-48 h-48 rounded-full flex flex-col items-center justify-center transition-all duration-500 shadow-2xl relative z-10 ${
                     isAiSpeaking
-                      ? "bg-gradient-to-tr from-emerald-600 via-teal-500 to-emerald-400 text-black shadow-[0_0_40px_rgba(0,255,153,0.4)]"
-                      : "bg-[#0f1712] border-2 border-emerald-500/30 text-emerald-400 hover:border-emerald-400"
+                      ? " text-black "
+                      : " border-emerald-500/30 text-emerald-400 hover:border-emerald-400"
                   }`}
                 >
                   {isAiSpeaking ? (
-                    <Volume2 size={40} className="animate-pulse" />
+                    // <Volume2 size={40} className="animate-pulse" />
+                    <img src="moving.gif" alt="" h-58 w-58/>
+                    // <Bot size={58} className="animate-pulse" />
                   ) : (
-                    <Volume2 size={36} className="text-zinc-400" />
+                    // <Bot size={58} className="text-zinc-400"/>
+                    <img src="image.png" alt="" h-58 w-58/>
+                    // <Volume2 size={36} className="text-zinc-400" />
                   )}
                 </div>
               </div>
@@ -947,13 +952,14 @@ export default function ProInterview() {
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5 h-8 mb-3 opacity-30">
-                  <div className="w-1 h-2 bg-zinc-600 rounded-full" />
+                  {/* <div className="w-1 h-2 bg-zinc-600 rounded-full" />
                   <div className="w-1 h-3 bg-zinc-600 rounded-full" />
                   <div className="w-1 h-2 bg-zinc-600 rounded-full" />
                   <div className="w-1 h-4 bg-zinc-600 rounded-full" />
-                  <div className="w-1 h-2 bg-zinc-600 rounded-full" />
+                  <div className="w-1 h-2 bg-zinc-600 rounded-full" /> */}
                 </div>
               )}
+              </div>
 
               {/* Status Text */}
               <div className="mb-4">
