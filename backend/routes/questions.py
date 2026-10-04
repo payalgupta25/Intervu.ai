@@ -3,12 +3,16 @@ import logging
 import traceback
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from config import supabase
 from services.knowledge_builder.practice_skill import practice_skill
-from services.resume_section_questions import generate_section_questions
+from services.resume_section_questions import (
+    get_or_generate_section_questions,
+    get_smart_categories,
+    is_skills_heading,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -21,13 +25,53 @@ router = APIRouter(
 class ResumeSectionRequest(BaseModel):
     user_id: str
     section_name: str = Field(min_length=1, max_length=120)
-    question_count: int = Field(default=20, ge=10, le=50)
+    question_count: int = Field(default=20, ge=15, le=20)
+    regenerate: bool = Field(default=False)
 
+
+@router.get("/categories/{user_id}")
+async def get_categories_endpoint(user_id: str):
+    """Returns smart, clean resume categories for interview practice.
+
+    Excludes non-interview sections (Summary, Objective, Contact Info, etc.)
+    and consolidates technical skills into a single category.
+    """
+    try:
+        result = (
+            supabase.table("resume_data")
+            .select("parsed_json")
+            .eq("user_id", user_id)
+            .maybe_single()
+            .execute()
+        )
+
+        if not result.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Resume not found. Please upload a resume first."
+            )
+
+        parsed_json = result.data.get("parsed_json") or {}
+        categories = get_smart_categories(parsed_json)
+
+        return {
+            "success": True,
+            "user_id": user_id,
+            "categories": categories
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Failed to retrieve smart categories")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to load resume categories: {str(exc)}"
+        )
 
 
 @router.get("/knowledge-graph/{skill}")
 async def get_knowledge_graph(skill: str):
-
+    """Retrieves the pre-generated or cached knowledge graph for a skill."""
     skill_key = skill.strip().lower()
 
     try:
@@ -57,45 +101,67 @@ async def get_knowledge_graph(skill: str):
         raise
 
     except Exception as e:
-        print("Knowledge graph retrieval failed:", e)
-
+        logger.exception("Knowledge graph retrieval failed")
         raise HTTPException(
             status_code=500,
             detail="Failed to retrieve knowledge graph"
         )
 
 
-
-def _find_section(parsed_resume: dict, section_name: str):
-    """Case-insensitive lookup preserves arbitrary original section headings."""
-    sections = parsed_resume.get("sections") or {}
-    wanted = section_name.strip().casefold()
-    for name, value in sections.items():
-        if str(name).strip().casefold() == wanted:
-            return name, value
-    return None, None
-
-
 @router.post("/section")
 def practice_resume_section(payload: ResumeSectionRequest):
-    """Generate questions for any parsed section except the dedicated Skills flow."""
-    if "skill" in payload.section_name.casefold():
-        raise HTTPException(status_code=400, detail="Use the dedicated skills practice pipeline for skills.")
-    try:
-        result = (
-            supabase.table("resume_data")
-            .select("parsed_json")
-            .eq("user_id", payload.user_id)
-            .maybe_single()
-            .execute()
+    """Generates or retrieves 15-20 grounded + generalized interview questions
+
+    for any resume section (Experience, Projects, Education, etc.).
+    """
+    if is_skills_heading(payload.section_name):
+        raise HTTPException(
+            status_code=400,
+            detail="Use the dedicated skills practice pipeline at /practice/skills for skills."
         )
-        parsed_resume = (result.data or {}).get("parsed_json") or {}
-        actual_name, section_value = _find_section(parsed_resume, payload.section_name)
-        if actual_name is None:
-            raise HTTPException(status_code=404, detail="That resume section was not found.")
-        return generate_section_questions(actual_name, section_value, payload.question_count)
-    except HTTPException:
-        raise
+
+    try:
+        bank = get_or_generate_section_questions(
+            user_id=payload.user_id,
+            section_name=payload.section_name,
+            question_count=payload.question_count,
+            regenerate=payload.regenerate
+        )
+        return bank
+    except ValueError as val_err:
+        logger.warning(f"Validation error in section practice: {val_err}")
+        raise HTTPException(status_code=400, detail=str(val_err))
+    except Exception as exc:
+        logger.exception("Resume section question generation failed")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Question generation failed: {exc}"
+        )
+
+
+@router.get("/section/{user_id}/{section_name:path}")
+def practice_resume_section_get(
+    user_id: str,
+    section_name: str,
+    regenerate: bool = Query(default=False)
+):
+    """GET route counterpart for fetching or regenerating questions for a resume section."""
+    if is_skills_heading(section_name):
+        raise HTTPException(
+            status_code=400,
+            detail="Use the dedicated skills practice pipeline at /practice/skills for skills."
+        )
+
+    try:
+        bank = get_or_generate_section_questions(
+            user_id=user_id,
+            section_name=section_name,
+            question_count=20,
+            regenerate=regenerate
+        )
+        return bank
+    except ValueError as val_err:
+        raise HTTPException(status_code=400, detail=str(val_err))
     except Exception as exc:
         logger.exception("Resume section question generation failed")
         raise HTTPException(status_code=500, detail=f"Question generation failed: {exc}")
@@ -103,9 +169,9 @@ def practice_resume_section(payload: ResumeSectionRequest):
 
 @router.get("/{skill:path}")
 def practice(skill: str):
-    
+    """Generates or loads practice questions for a specific technical skill."""
     try:
         return practice_skill(skill)
     except Exception as e:
-        traceback.print_exc()   # terminal me poora traceback print karega
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
