@@ -128,13 +128,13 @@
 
 
 // Categories.jsx
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Award, Briefcase, Code2, FolderGit2, GraduationCap, Star, User,
   Sparkles, ChevronRight, Terminal,
 } from "lucide-react";
-import { getParsedResume } from "../lib/resumeService";
+import { getResumeCategories } from "../lib/resumeService";
 
 const ICONS = {
   skills: Code2,
@@ -143,7 +143,7 @@ const ICONS = {
   education: GraduationCap,
   achievements: Award,
   certifications: Star,
-  summary: User,
+  other: User,
 };
 
 // File-extension tag shown top-right of each card — mirrors the "resume.js / repo.py" motif
@@ -154,7 +154,7 @@ const FILE_EXT = {
   education: "education.sql",
   achievements: "wins.log",
   certifications: "certs.yml",
-  summary: "summary.txt",
+  other: "section.txt",
 };
 
 // Helper function to dynamically count items inside any structure
@@ -207,38 +207,6 @@ const FILE_EXT = {
 //   return 1;
 // } //TODO: count incorrect
 
-function getSectionCount(key, value, parsedResume) {
-  const lowerKey = key.toLowerCase();
-
-  // Agar section skills ka hai, toh direct root level 'skills' array ka count return karo
-  if (lowerKey.includes("skill") && Array.isArray(parsedResume?.skills)) {
-    return parsedResume.skills.length;
-  }
-
-  if (Array.isArray(value)) return value.length;
-
-  if (typeof value === "string") {
-    const lines = value.split("\n").filter((l) => l.trim().length > 0);
-    return lines.length || 1;
-  }
-
-  return 1;
-}
-function getCategories(parsedResume) {
-  const sections = parsedResume?.sections || {};
-
-  const categories = Object.entries(sections).filter(
-    ([key, value]) => getSectionCount(key, value, parsedResume) > 0
-  );
-
-  // Skills live at root level, not inside sections — add it manually
-  if (Array.isArray(parsedResume?.skills) && parsedResume.skills.length > 0) {
-    categories.unshift(["Skills", parsedResume.skills]);
-  }
-
-  return categories;
-}
-
 export default function Categories() {
   const navigate = useNavigate();
 
@@ -249,10 +217,10 @@ export default function Categories() {
   useEffect(() => {
     let mounted = true;
 
-    async function loadResume() {
+    async function loadCategories() {
       try {
-        const resume = await getParsedResume();
-        if (mounted) setParsedResume(resume);
+        const result = await getResumeCategories();
+        if (mounted) setParsedResume(result);
       } catch (err) {
         console.error(err);
         if (mounted) setError(err.message);
@@ -261,11 +229,13 @@ export default function Categories() {
       }
     }
 
-    loadResume();
+    loadCategories();
     return () => { mounted = false; };
   }, []);
 
-  const categories = useMemo(() => getCategories(parsedResume), [parsedResume]);
+  const categories = Array.isArray(parsedResume)
+  ? parsedResume
+  : [];
 
   // ---------- Loading state ----------
   if (loading) {
@@ -300,14 +270,14 @@ export default function Categories() {
   }
 
   // ---------- Empty state ----------
-  if (!parsedResume) {
+  if (!parsedResume?.length) {
     return (
       <div className="min-h-screen bg-black flex flex-col items-center justify-center text-white gap-5 px-6">
         <div className="h-14 w-14 rounded-lg border border-white/10 bg-[#0a0a0a] flex items-center justify-center">
           <Terminal size={24} className="text-emerald-400" />
         </div>
         <p className="text-slate-400 text-center">
-          No resume found. Upload one to get started.
+          No interview-ready sections were found. Upload a resume with skills, experience, projects, education, or other substantive sections to get started.
         </p>
         <button
           onClick={() => navigate("/dashboard")}
@@ -342,18 +312,18 @@ export default function Categories() {
 
         {/* grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {categories.map(([key, value]) => {
-            const Icon = ICONS[key.toLowerCase()] || User;
-            const count = getSectionCount(key, value, parsedResume);
-            const normalizedKey = key.toLowerCase();
-            const ext = FILE_EXT[normalizedKey] || `${normalizedKey}.txt`;
+          {categories.map((category) => {
+            const key = category.key;
+            const Icon = ICONS[category.category_type] || User;
+            const count = category.count || 1;
+            const ext = category.ext || FILE_EXT[category.category_type] || "section.txt";
 
             return (
               <button
                 key={key}
                 type="button"
                 onClick={() => {
-                  const lowerKey = key.toLowerCase();
+                  const lowerKey = category.category_type || key.toLowerCase();
 
                   // Chahe 'Technical Skills' ho ya 'Skills', humesha '/practice/skills' par bhejega
                   if (lowerKey.includes("skill")) {
@@ -372,7 +342,7 @@ export default function Categories() {
                   <span className="font-mono text-xs text-slate-600">{ext}</span>
                 </div>
 
-                <h2 className="text-lg font-semibold capitalize">{key}</h2>
+                <h2 className="text-lg font-semibold capitalize">{category.title || key}</h2>
                 <p className="mt-2 text-sm text-slate-400 flex-1">
                   {count} item{count !== 1 ? "s" : ""} ready for practice questions.
                 </p>
