@@ -55,7 +55,7 @@ export default function Signup() {
     }
 
     toast.success("Account created!");
-    navigate(`${VITE_BASE_URL}/dashboard`);
+    navigate(`/dashboard`);
   };
 
   return (
