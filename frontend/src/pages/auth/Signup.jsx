@@ -3,7 +3,6 @@ import { supabase } from "../../lib/supabaseClient";
 import { useNavigate, Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { Terminal } from "lucide-react";
-import { authRedirectUrl } from "../../lib/authRedirectUrl";
 
 
 export default function Signup() {
@@ -37,7 +36,7 @@ export default function Signup() {
       email: normalizedEmail,
       password,
       options: {
-        emailRedirectTo: authRedirectUrl("/login"),
+        emailRedirectTo: `${window.location.origin}/login`,
         data: {
           full_name: name.trim(),
         },
@@ -49,9 +48,6 @@ export default function Signup() {
     if (error) return toast.error(error.message);
 
     if (!data.session) {
-      // Supabase deliberately returns a session-less success for duplicate
-      // addresses when email confirmation is enabled. Keep this response
-      // generic so signup cannot be used to enumerate registered users.
       toast.success("Check your email to confirm your account.");
       navigate("/login");
       return;

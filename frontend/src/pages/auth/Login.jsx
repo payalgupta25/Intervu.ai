@@ -507,12 +507,6 @@ export default function Login() {
                 </div>
               </div>
 
-              <div className="text-right text-xs">
-                <Link to="/forgot-password" className="text-[#5C8A73] underline underline-offset-4 hover:text-[#33FF99]">
-                  forgot password?
-                </Link>
-              </div>
-
               <button
                 type="submit"
                 disabled={loading}
