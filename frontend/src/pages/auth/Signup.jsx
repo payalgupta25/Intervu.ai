@@ -32,29 +32,60 @@ export default function Signup() {
 
     setLoading(true);
 
-    const { data, error } = await supabase.auth.signUp({
-      email: normalizedEmail,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/login`,
-        data: {
-          full_name: name.trim(),
+    try {
+      // Check if email already exists in profiles table
+      const { data: existingProfiles, error: checkError } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("email", normalizedEmail)
+        .limit(1);
+
+      if (!checkError && existingProfiles && existingProfiles.length > 0) {
+        setLoading(false);
+        return toast.error("Email already exists");
+      }
+
+      const { data, error } = await supabase.auth.signUp({
+        email: normalizedEmail,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/login`,
+          data: {
+            full_name: name.trim(),
+          },
         },
-      },
-    });
+      });
 
-    setLoading(false);
+      setLoading(false);
 
-    if (error) return toast.error(error.message);
+      if (error) {
+        if (
+          error.message.toLowerCase().includes("already registered") ||
+          error.message.toLowerCase().includes("already exists") ||
+          error.message.toLowerCase().includes("user already exists")
+        ) {
+          return toast.error("Email already exists");
+        }
+        return toast.error(error.message);
+      }
 
-    if (!data.session) {
-      toast.success("Check your email to confirm your account.");
-      navigate("/login");
-      return;
+      // Handle Supabase email enumeration protection (identities is empty if user already exists)
+      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        return toast.error("Email already exists");
+      }
+
+      if (!data?.session) {
+        toast.success("Check your email to confirm your account.");
+        navigate("/login");
+        return;
+      }
+
+      toast.success("Account created!");
+      navigate(`/dashboard`);
+    } catch (err) {
+      setLoading(false);
+      toast.error(err?.message || "Failed to sign up");
     }
-
-    toast.success("Account created!");
-    navigate(`/dashboard`);
   };
 
   return (
