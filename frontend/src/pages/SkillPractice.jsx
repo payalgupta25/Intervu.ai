@@ -35,6 +35,7 @@ export default function SkillPractice() {
 
   const [bank, setBank] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMessage, setLoadingMessage] = useState("Loading questions...");
   const [error, setError] = useState("");
 
   const [current, setCurrent] = useState(0);
@@ -49,9 +50,27 @@ export default function SkillPractice() {
 
     async function loadQuestions() {
       setLoading(true);
+      setLoadingMessage("Loading questions...");
+      setBank(null);
+      setCurrent(0);
+      setRevealed(false);
       setError("");
 
       try {
+        // Check the cache first so the loading copy reflects what the server is doing.
+        const statusResponse = await fetch(
+          `${API}/practice/status/${encodeURIComponent(skill)}`,
+          { signal: controller.signal }
+        );
+        if (statusResponse.ok) {
+          const status = await statusResponse.json();
+          if (status.cached) {
+            setBank(status);
+            return;
+          }
+        }
+
+        setLoadingMessage("Generating questions...");
         const response = await fetch(
           `${API}/practice/${encodeURIComponent(skill)}`,
           {
@@ -75,7 +94,11 @@ export default function SkillPractice() {
           setError(err.message || "Something went wrong.");
         }
       } finally {
-        setLoading(false);
+        // React StrictMode and route changes abort the previous request. Its
+        // finally block must not hide the loader for the active request.
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }
 
@@ -202,7 +225,7 @@ export default function SkillPractice() {
           </div>
 
           <p className="text-xs uppercase tracking-[0.25em] text-slate-500">
-            Preparing interview
+            {loadingMessage}
           </p>
         </div>
       </div>
