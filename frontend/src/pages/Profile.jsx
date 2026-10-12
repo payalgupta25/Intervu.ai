@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import toast from "react-hot-toast";
-import {
-  ArrowLeft, ArrowDown, FileText, UploadCloud, Eye, RefreshCw,
-  Trash2, Check, Sparkles, Target, Save,
-} from "lucide-react";
+import { ArrowLeft, UploadCloud, FileText, Eye, RefreshCw, Trash2, Check, Save } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -25,31 +22,19 @@ const TARGET_ROLES = [
   { name: "Product Engineer", icon: "🎯" },
 ];
 
-const RANKS = [
-  { min: 0, label: "Rookie", emoji: "🌱", color: "text-zinc-300" },
-  { min: 30, label: "Rising Star", emoji: "⚡", color: "text-cyan-300" },
-  { min: 60, label: "Almost There", emoji: "🔥", color: "text-violet-300" },
-  { min: 100, label: "Interview Ready", emoji: "🚀", color: "text-green-300" },
-];
+/* Sample opener shown in the live preview. Purely illustrative. */
+const sampleQuestion = (role, hasGithub, hasResume) => {
+  if (!role) return null;
+  if (hasGithub && hasResume)
+    return `Pick one repo you're proudest of. If a ${role} interviewer asked you to rebuild it in a week, what would you cut first?`;
+  if (hasGithub)
+    return `Pick one of your repos. What would break first if 10,000 people used it tomorrow?`;
+  if (hasResume)
+    return `Your resume lists a project you led. What was the hardest trade-off you made, and would you make it again?`;
+  return `Tell me about a ${role} problem you solved where your first approach failed.`;
+};
 
-/* Terminal-style card shell */
-function Panel({ tag, title, hint, children }) {
-  return (
-    <section className="rounded-3xl border border-white/10 bg-[#0D0D14]/80 backdrop-blur-xl overflow-hidden shadow-[0_0_60px_rgba(124,58,237,0.07)] hover:border-green-400/30 transition-colors">
-      <div className="flex items-center gap-2 px-5 py-3 bg-[#121218] border-b border-white/5">
-        <span className="h-3 w-3 rounded-full bg-[#FF5F57]" />
-        <span className="h-3 w-3 rounded-full bg-[#FFBD2E]" />
-        <span className="h-3 w-3 rounded-full bg-[#28C840]" />
-        <span className="ml-auto font-mono text-xs text-zinc-500">{tag}</span>
-      </div>
-      <div className="p-6 md:p-8">
-        <h2 className="text-2xl font-extrabold tracking-tight">{title}</h2>
-        {hint && <p className="text-zinc-500 text-sm mt-1 mb-6">{hint}</p>}
-        {children}
-      </div>
-    </section>
-  );
-}
+const serif = { fontFamily: "'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif" };
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -215,7 +200,7 @@ export default function Profile() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#06060A] flex items-center justify-center text-green-400 font-mono">
+      <div className="min-h-screen bg-[#07090B] flex items-center justify-center text-green-400 font-mono">
         <span className="animate-pulse">&gt; loading profile_</span>
       </div>
     );
@@ -223,262 +208,237 @@ export default function Profile() {
 
   const fullName = user.user_metadata?.full_name || "";
   const firstName = fullName.split(" ")[0] || "there";
+  const ghValid = !!githubUsername.trim() && /^[a-zA-Z0-9-]+$/.test(githubUsername.trim());
+  const hasRoles = selectedRoles.length > 0;
+  const hasResume = !!resume;
+  const signals = [ghValid, hasRoles, hasResume];
+  const lit = signals.filter(Boolean).length;
+  const question = sampleQuestion(selectedRoles[0], ghValid, hasResume);
 
-  /* Quests drive completion: github 30 + roles 30 + resume 40 */
-  const quests = [
-    { label: "Link your GitHub", done: !!githubUsername.trim(), xp: 30 },
-    { label: "Pick target roles", done: selectedRoles.length > 0, xp: 30 },
-    { label: "Upload your resume", done: !!resume, xp: 40 },
-  ];
-  const pct = quests.reduce((s, q) => s + (q.done ? q.xp : 0), 0);
-  const rank = [...RANKS].reverse().find((r) => pct >= r.min);
+  /* inline "blank" used inside the sentences */
+  const Status = ({ ok, children }) => (
+    <span className={ok ? "text-green-300" : "text-zinc-500"}>{children}</span>
+  );
 
   return (
-    <div className="min-h-screen relative overflow-hidden bg-[#06060A] text-white">
-      {/* Background */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 opacity-[0.05] bg-[linear-gradient(rgba(74,222,128,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(74,222,128,0.5)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_80%_70%_at_50%_30%,black,transparent)]" />
-        <div className="absolute top-10 left-10 h-96 w-96 rounded-full bg-green-500/10 blur-[120px] animate-pulse" />
-        <div className="absolute top-1/3 right-0 h-[420px] w-[420px] rounded-full bg-violet-600/10 blur-[140px] animate-pulse" />
-        <div className="absolute bottom-0 left-1/3 h-[380px] w-[380px] rounded-full bg-cyan-500/10 blur-[140px] animate-pulse" />
-      </div>
+    <div className="min-h-screen bg-[#07090B] text-zinc-100 selection:bg-green-400 selection:text-black">
+      <div className="mx-auto max-w-6xl px-5 py-8 lg:px-10">
+        <button
+          onClick={() => navigate("/dashboard")}
+          className="flex items-center gap-2 text-zinc-500 hover:text-green-400 transition font-mono text-sm mb-14"
+        >
+          <ArrowLeft size={16} /> cd ../dashboard
+        </button>
 
-      <div className="relative z-10 px-5 py-10 lg:px-12">
-        <div className="max-w-6xl mx-auto">
-          <button
-            onClick={() => navigate("/dashboard")}
-            className="flex items-center gap-2 text-zinc-400 hover:text-green-400 transition mb-8 font-mono text-sm"
-          >
-            <ArrowLeft size={16} /> cd ../dashboard
-          </button>
-
-          {/* Header */}
-          <header className="mb-10">
-            <p className="font-mono text-sm text-green-400 mb-3">
-              <span className="text-zinc-600">~/profile</span> $ whoami
-            </p>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-[1.05]">
-              Hey,{" "}
-              <span className="bg-gradient-to-r from-green-300 via-cyan-300 to-violet-400 bg-clip-text text-transparent">
-                {firstName}
-              </span>{" "}
-              <span className="inline-block animate-bounce">👋</span>
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_400px] gap-14 items-start">
+          {/* ───────── LEFT: the briefing, written as sentences ───────── */}
+          <main className="pb-28">
+            <h1 style={serif} className="text-4xl md:text-6xl leading-[1.08] font-medium tracking-tight">
+              Brief your interviewer, {firstName}.
             </h1>
-            <p className="text-zinc-400 mt-4 text-lg max-w-xl">
-              Tune your profile and your AI interviewer gets sharper with every question it asks.
+            <p className="mt-5 text-zinc-400 max-w-md">
+              Three lines is all it takes. Fill them in and the preview on the right
+              shows what your interviewer will know before it asks anything.
             </p>
-          </header>
 
-          <div className="grid lg:grid-cols-[340px_1fr] gap-8 items-start">
-            {/* ── Identity card ── */}
-            <aside className="lg:sticky lg:top-8 rounded-3xl border border-green-400/20 bg-[#0D0D14]/80 backdrop-blur-xl p-8 shadow-[0_0_60px_rgba(74,222,128,0.08)]">
-              <div className="relative h-32 w-32 mx-auto">
-                <div className="absolute -inset-1 rounded-full bg-[conic-gradient(from_0deg,#4ade80,#06b6d4,#7c3aed,#4ade80)] animate-[spin_6s_linear_infinite] blur-[2px]" />
-                <div className="relative h-full w-full rounded-full bg-[#06060A] p-1">
-                  {githubUsername && /^[a-zA-Z0-9-]+$/.test(githubUsername) ? (
-                    <img
-                      src={`https://github.com/${githubUsername}.png?size=200`}
-                      alt=""
-                      className="h-full w-full rounded-full object-cover"
-                      onError={(e) => (e.currentTarget.style.display = "none")}
-                    />
-                  ) : null}
-                  <div className="absolute inset-1 -z-0 rounded-full bg-gradient-to-br from-green-300 to-green-600 flex items-center justify-center text-5xl font-black text-black">
-                    {fullName?.[0] || "U"}
+            {/* Line 1 — GitHub */}
+            <section className="mt-16 border-l-2 border-green-400/60 pl-6 md:pl-8">
+              <p style={serif} className="text-2xl md:text-3xl leading-relaxed">
+                <Status ok={ghValid}>My code lives at</Status>{" "}
+                <span className="font-mono text-lg md:text-xl text-zinc-500">github.com/</span>
+                <input
+                  value={githubUsername}
+                  onChange={(e) => setGithubUsername(e.target.value)}
+                  placeholder="username"
+                  aria-label="GitHub username"
+                  className="w-44 md:w-56 bg-transparent border-b border-dashed border-zinc-600 focus:border-green-400 focus:border-solid outline-none font-mono text-lg md:text-xl text-green-300 placeholder:text-zinc-700 pb-0.5"
+                />
+              </p>
+              <p className="text-sm text-zinc-500 mt-3 max-w-md">
+                Your public repos become the source of questions about code you actually wrote.
+              </p>
+            </section>
+
+            {/* Line 2 — Roles */}
+            <section className="mt-14 border-l-2 border-green-400/60 pl-6 md:pl-8">
+              <p style={serif} className="text-2xl md:text-3xl leading-relaxed">
+                <Status ok={hasRoles}>I'm interviewing for</Status>{" "}
+                {hasRoles ? (
+                  <span className="text-green-300 underline decoration-green-400/40 underline-offset-4">
+                    {selectedRoles.join(", ")}
+                  </span>
+                ) : (
+                  <span className="text-zinc-600">pick up to three below</span>
+                )}
+              </p>
+
+              <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Target roles">
+                {TARGET_ROLES.map(({ name, icon }) => {
+                  const on = selectedRoles.includes(name);
+                  return (
+                    <button
+                      key={name}
+                      onClick={() => toggleRole(name)}
+                      aria-pressed={on}
+                      className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-400 ${
+                        on
+                          ? "bg-green-400 text-black border-green-400 font-semibold"
+                          : "border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-zinc-100"
+                      }`}
+                    >
+                      <span aria-hidden>{icon}</span>
+                      {name}
+                      {on && <Check size={14} strokeWidth={3} />}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-sm text-zinc-500 mt-3">{selectedRoles.length} of 3 chosen</p>
+            </section>
+
+            {/* Line 3 — Resume */}
+            <section className="mt-14 border-l-2 border-green-400/60 pl-6 md:pl-8">
+              <p style={serif} className="text-2xl md:text-3xl leading-relaxed">
+                <Status ok={hasResume}>
+                  {hasResume ? "My resume is on file." : "My resume is still missing."}
+                </Status>
+              </p>
+
+              {!resume ? (
+                <>
+                  <input type="file" accept=".pdf" className="hidden" id="resume-upload" onChange={handleResumeUpload} />
+                  <label
+                    htmlFor="resume-upload"
+                    onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                    onDragLeave={() => setDragging(false)}
+                    onDrop={handleDrop}
+                    className={`mt-6 flex items-center gap-5 cursor-pointer rounded-md border border-dashed p-5 transition-colors max-w-xl ${
+                      dragging ? "border-green-400 bg-green-400/10" : "border-zinc-700 hover:border-green-400/70"
+                    }`}
+                  >
+                    <UploadCloud className="text-green-400 shrink-0" size={28} />
+                    <span>
+                      <span className="block font-semibold">
+                        {uploadingResume ? "Uploading and parsing…" : "Drop a PDF here, or click to choose one"}
+                      </span>
+                      <span className="block text-sm text-zinc-500 mt-0.5">
+                        PDF only, up to 5 MB. We read it to build your question bank.
+                      </span>
+                    </span>
+                  </label>
+                </>
+              ) : (
+                <div className="mt-6 max-w-xl rounded-md border border-zinc-800 bg-zinc-900/40 p-5">
+                  <div className="flex items-start gap-4">
+                    <FileText className="text-green-400 shrink-0 mt-0.5" size={24} />
+                    <div className="min-w-0">
+                      <p className="font-semibold truncate">{resume.file_name}</p>
+                      <p className="text-sm text-zinc-500 mt-0.5">
+                        Uploaded {new Date(resume.uploaded_at).toLocaleDateString()}
+                        {resume.file_size ? `, ${Math.round(resume.file_size / 1024)} KB` : ""}
+                      </p>
+                      <p className={`text-sm mt-2 flex items-center gap-2 ${resume.parsed ? "text-green-300" : "text-amber-300"}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${resume.parsed ? "bg-green-400" : "bg-amber-400 animate-pulse"}`} />
+                        {resume.parsed ? "Read by the AI" : "Still being read…"}
+                      </p>
+                    </div>
                   </div>
-                  {githubUsername && (
-                    <img
-                      src={`https://github.com/${githubUsername}.png?size=200`}
-                      alt=""
-                      className="absolute inset-1 h-[calc(100%-8px)] w-[calc(100%-8px)] rounded-full object-cover"
-                      onError={(e) => (e.currentTarget.style.display = "none")}
-                    />
+                  <div className="flex flex-wrap gap-2 mt-5">
+                    <button onClick={handleViewResume} className="flex items-center gap-2 px-4 py-2 rounded-md border border-zinc-700 text-sm hover:border-green-400 hover:text-green-300 transition-colors">
+                      <Eye size={15} /> View
+                    </button>
+                    <input type="file" accept=".pdf" className="hidden" id="resume-replace" onChange={handleResumeUpload} />
+                    <label htmlFor="resume-replace" className="flex items-center gap-2 px-4 py-2 rounded-md border border-zinc-700 text-sm cursor-pointer hover:border-green-400 hover:text-green-300 transition-colors">
+                      <RefreshCw size={15} className={uploadingResume ? "animate-spin" : ""} />
+                      {uploadingResume ? "Uploading…" : "Replace"}
+                    </label>
+                    <button onClick={handleDeleteResume} className="flex items-center gap-2 px-4 py-2 rounded-md text-sm text-red-400 hover:bg-red-500/10 transition-colors">
+                      <Trash2 size={15} /> Delete
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          </main>
+
+          {/* ───────── RIGHT: what the interviewer sees ───────── */}
+          <aside className="lg:sticky lg:top-8">
+            <div className="rounded-lg border border-zinc-800 bg-[#0B0F0D] overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-2.5 border-b border-zinc-800 text-xs font-mono text-zinc-500">
+                <span>interviewer / briefing.log</span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-green-400 animate-pulse" /> live
+                </span>
+              </div>
+
+              <div className="p-5 font-mono text-[13px] leading-7">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="h-11 w-11 rounded-full bg-green-400 text-black font-black flex items-center justify-center overflow-hidden shrink-0">
+                    {ghValid ? (
+                      <img
+                        src={`https://github.com/${githubUsername.trim()}.png?size=96`}
+                        alt=""
+                        className="h-full w-full object-cover"
+                        onError={(e) => (e.currentTarget.style.display = "none")}
+                      />
+                    ) : (
+                      (fullName?.[0] || "U").toUpperCase()
+                    )}
+                  </div>
+                  <div className="min-w-0 font-sans">
+                    <p className="font-semibold truncate">{fullName || "Your Name"}</p>
+                    <p className="text-xs text-zinc-500 truncate">{user.email}</p>
+                  </div>
+                </div>
+
+                <p><span className="text-zinc-600">repos&nbsp;&nbsp;</span> {ghValid ? <span className="text-green-300">github.com/{githubUsername.trim()}</span> : <span className="text-zinc-600">not linked</span>}</p>
+                <p><span className="text-zinc-600">roles&nbsp;&nbsp;</span> {hasRoles ? <span className="text-green-300">{selectedRoles.join(" | ")}</span> : <span className="text-zinc-600">none chosen</span>}</p>
+                <p><span className="text-zinc-600">resume</span> {hasResume ? <span className={resume.parsed ? "text-green-300" : "text-amber-300"}>{resume.parsed ? "parsed" : "parsing…"}</span> : <span className="text-zinc-600">missing</span>}</p>
+
+                <div className="mt-5 pt-4 border-t border-zinc-800">
+                  <p className="text-zinc-500 text-xs">Sample opening question</p>
+                  {question ? (
+                    <p className="mt-2 text-zinc-100 font-sans text-[15px] leading-relaxed">
+                      “{question}”
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-zinc-600">
+                      Choose a target role to see a sample<span className="animate-pulse">_</span>
+                    </p>
                   )}
                 </div>
               </div>
 
-              <h2 className="text-2xl font-extrabold text-center mt-6">{fullName || "Your Name"}</h2>
-              <p className="text-zinc-500 text-center text-sm mt-1 break-all font-mono">{user.email}</p>
-
-              <div className={`mt-5 mx-auto w-fit px-4 py-1.5 rounded-full border border-white/10 bg-white/5 text-sm font-bold ${rank.color}`}>
-                {rank.emoji} {rank.label}
-              </div>
-
-              {/* XP bar */}
-              <div className="mt-8">
-                <div className="flex justify-between text-xs font-mono mb-2">
-                  <span className="text-zinc-500">PROFILE XP</span>
-                  <span className="text-green-400">{pct}/100</span>
+              {/* readiness: three signals, not a score */}
+              <div className="px-5 pb-5">
+                <div className="flex gap-1.5">
+                  {signals.map((on, i) => (
+                    <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${on ? "bg-green-400" : "bg-zinc-800"}`} />
+                  ))}
                 </div>
-                <div className="h-3 rounded-full bg-zinc-900 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-green-300 via-cyan-300 to-violet-400 transition-all duration-700"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* Quests */}
-              <ul className="mt-6 space-y-3">
-                {quests.map((q) => (
-                  <li key={q.label} className="flex items-center gap-3 text-sm">
-                    <span
-                      className={`h-6 w-6 rounded-full flex items-center justify-center border transition ${
-                        q.done ? "bg-green-400 border-green-400 text-black" : "border-zinc-700 text-transparent"
-                      }`}
-                    >
-                      <Check size={14} strokeWidth={3} />
-                    </span>
-                    <span className={q.done ? "text-zinc-500 line-through" : "text-zinc-200"}>{q.label}</span>
-                    <span className="ml-auto font-mono text-xs text-zinc-600">+{q.xp}</span>
-                  </li>
-                ))}
-              </ul>
-
-              {pct === 100 && (
-                <p className="mt-6 text-center text-sm text-green-300 flex items-center justify-center gap-2">
-                  <Sparkles size={16} /> All set. Go crush that interview!
+                <p className="text-xs text-zinc-500 mt-2">
+                  {lit === 3
+                    ? "Your interviewer has everything it needs."
+                    : `${lit} of 3 ready. ${3 - lit} more and your questions get specific.`}
                 </p>
-              )}
-            </aside>
-
-            {/* ── Settings ── */}
-            <div className="space-y-6">
-              {/* Github */}
-              <Panel tag="01 // github.config" title="Connect your code" hint="We analyze your repos to ask questions about code you actually wrote.">
-                <div className="flex items-center rounded-2xl border border-white/10 bg-black/40 focus-within:border-green-400/60 focus-within:shadow-[0_0_30px_rgba(74,222,128,0.15)] transition overflow-hidden">
-                  <span className="pl-5 pr-2 text-zinc-500 flex items-center gap-2 font-mono text-sm">
-                    <ArrowDown size={18} className="text-green-400" /> github.com/
-                  </span>
-                  <input
-                    value={githubUsername}
-                    onChange={(e) => setGithubUsername(e.target.value)}
-                    placeholder="payalgupta07"
-                    className="w-full bg-transparent outline-none py-4 pr-5 font-mono"
-                  />
-                </div>
-                <div className="grid sm:grid-cols-2 gap-4 mt-5">
-                  {[["Full Name", fullName], ["Email", user.email]].map(([l, v]) => (
-                    <div key={l}>
-                      <label className="block mb-2 text-xs font-mono text-zinc-500 uppercase tracking-wider">{l}</label>
-                      <input disabled value={v || ""} className="w-full bg-black/30 border border-white/5 rounded-xl px-4 py-3 text-zinc-500 text-sm" />
-                    </div>
-                  ))}
-                </div>
-              </Panel>
-
-              {/* Roles */}
-              <Panel tag="02 // target_roles[]" title="Choose your path" hint="Pick up to 3. Your interview questions will be tailored to them.">
-                <div className="flex items-center gap-2 mb-5 font-mono text-xs text-zinc-500">
-                  <Target size={14} className="text-green-400" />
-                  {[0, 1, 2].map((i) => (
-                    <span
-                      key={i}
-                      className={`h-2.5 w-2.5 rounded-full transition ${i < selectedRoles.length ? "bg-green-400 shadow-[0_0_10px_#4ade80]" : "bg-zinc-800"}`}
-                    />
-                  ))}
-                  <span>{selectedRoles.length}/3 selected</span>
-                </div>
-                <div className="flex flex-wrap gap-3">
-                  {TARGET_ROLES.map(({ name, icon }) => {
-                    const on = selectedRoles.includes(name);
-                    return (
-                      <button
-                        key={name}
-                        onClick={() => toggleRole(name)}
-                        className={`flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition-all duration-300 ${
-                          on
-                            ? "bg-green-400 text-black border-green-400 shadow-[0_0_28px_rgba(74,222,128,0.45)] scale-105"
-                            : "bg-black/40 border-white/10 text-zinc-300 hover:border-green-400/60 hover:-translate-y-0.5"
-                        }`}
-                      >
-                        <span>{icon}</span>
-                        {name}
-                        {on && <Check size={14} strokeWidth={3} />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </Panel>
-
-              {/* Resume */}
-              <Panel tag="03 // resume.pdf" title="Your resume" hint="PDF only, up to 5 MB. Our AI reads it to build your personal question bank.">
-                {!resume ? (
-                  <>
-                    <input type="file" accept=".pdf" className="hidden" id="resume-upload" onChange={handleResumeUpload} />
-                    <label
-                      htmlFor="resume-upload"
-                      onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-                      onDragLeave={() => setDragging(false)}
-                      onDrop={handleDrop}
-                      className={`flex flex-col items-center justify-center text-center cursor-pointer rounded-2xl border-2 border-dashed p-10 transition-all ${
-                        dragging
-                          ? "border-green-400 bg-green-400/10 scale-[1.01]"
-                          : "border-green-400/25 bg-black/30 hover:border-green-400/60 hover:bg-green-400/5"
-                      }`}
-                    >
-                      <div className="h-16 w-16 rounded-2xl bg-green-400/10 border border-green-400/30 flex items-center justify-center mb-4 animate-bounce">
-                        <UploadCloud className="text-green-400" size={30} />
-                      </div>
-                      <p className="font-bold text-lg">
-                        {uploadingResume ? "Uploading & parsing…" : "Drop your resume here"}
-                      </p>
-                      <p className="text-zinc-500 text-sm mt-1">
-                        {uploadingResume ? "Hang tight, the AI is reading it" : "or click to browse"}
-                      </p>
-                    </label>
-                  </>
-                ) : (
-                  <div className="rounded-2xl border border-green-400/20 bg-black/40 p-6">
-                    <div className="flex items-start gap-4">
-                      <div className="h-14 w-14 shrink-0 rounded-xl bg-green-400/10 border border-green-400/30 flex items-center justify-center">
-                        <FileText className="text-green-400" size={26} />
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="text-lg font-bold truncate">{resume.file_name}</h3>
-                        <p className="text-zinc-500 text-sm mt-1">
-                          Uploaded {new Date(resume.uploaded_at).toLocaleDateString()}
-                          {resume.file_size ? ` · ${Math.round(resume.file_size / 1024)} KB` : ""}
-                        </p>
-                        <span className={`inline-flex items-center gap-1.5 mt-3 text-xs font-mono px-3 py-1 rounded-full border ${
-                          resume.parsed
-                            ? "text-green-300 border-green-400/30 bg-green-400/10"
-                            : "text-amber-300 border-amber-400/30 bg-amber-400/10"
-                        }`}>
-                          <span className={`h-1.5 w-1.5 rounded-full ${resume.parsed ? "bg-green-400" : "bg-amber-400 animate-pulse"}`} />
-                          {resume.parsed ? "parsed by AI" : "parsing…"}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex gap-3 mt-6 flex-wrap">
-                      <button onClick={handleViewResume} className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-green-400/60 text-green-400 hover:bg-green-400 hover:text-black transition font-semibold text-sm">
-                        <Eye size={16} /> View
-                      </button>
-                      <input type="file" accept=".pdf" className="hidden" id="resume-replace" onChange={handleResumeUpload} />
-                      <label htmlFor="resume-replace" className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-green-400 text-black font-semibold text-sm cursor-pointer hover:scale-105 transition">
-                        <RefreshCw size={16} className={uploadingResume ? "animate-spin" : ""} />
-                        {uploadingResume ? "Uploading…" : "Replace"}
-                      </label>
-                      <button onClick={handleDeleteResume} className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 transition font-semibold text-sm">
-                        <Trash2 size={16} /> Delete
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </Panel>
-
-              {/* Save */}
-              <button
-                onClick={handleSave}
-                disabled={saving}
-                className="group w-full flex items-center justify-center gap-3 py-5 rounded-2xl bg-gradient-to-r from-green-300 via-green-400 to-cyan-400 text-black font-black text-lg shadow-[0_0_50px_rgba(74,222,128,0.3)] hover:shadow-[0_0_70px_rgba(74,222,128,0.5)] hover:-translate-y-0.5 transition disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Save size={20} className="group-hover:rotate-12 transition" />
-                {saving ? "Saving…" : "Save Changes"}
-              </button>
+              </div>
             </div>
-          </div>
+          </aside>
+        </div>
+      </div>
+
+      {/* Save bar */}
+      <div className="fixed bottom-0 inset-x-0 border-t border-zinc-800 bg-[#07090B]/90 backdrop-blur">
+        <div className="mx-auto max-w-6xl px-5 lg:px-10 py-3 flex items-center justify-between gap-4">
+          <p className="text-sm text-zinc-500 hidden sm:block">Changes to GitHub and roles apply once you save.</p>
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="ml-auto flex items-center gap-2 rounded-md bg-green-400 text-black font-bold px-6 py-2.5 hover:bg-green-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-300"
+          >
+            <Save size={16} />
+            {saving ? "Saving…" : "Save changes"}
+          </button>
         </div>
       </div>
     </div>
