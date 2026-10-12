@@ -62,29 +62,3 @@ def build_interview_bank(user_id: str):
         "interview_topics": interview_topics,
         "failed": failed
     }
-
-
-#TODO: handle formatting 
-# TODO: handle failed skills
-# 
-#         },
-#         {
-#           "question": "Question 50: Are you applying for other jobs?",
-#           "answer": "This question can be tricky, but honesty and transparency are key. Here's a template you can adapt:\nHow to Answer this Question:\nAcknowledge your job search : Be honest about your job applications.\nHighlight your interest : Explain why you’re interested in this specific role.\nFrame it positively : Mention how exploring multiple options helps you make an informed decision.\nExpress enthusiasm : Show your commitment and interest in the role."
-#         }
-#       ]
-#     }
-#   ],
-#   "failed": [
-#     "Python",
-#     "C++",
-#     "JavaScript",
-#     "Node.js",
-#     "pandas",
-#     "Git",
-#     "GitHub",
-#     "Postman",
-#     "Data Structures and Algorithms",
-#     "OOPS"
-#   ]
-# } 
