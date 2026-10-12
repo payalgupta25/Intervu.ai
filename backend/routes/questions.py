@@ -7,7 +7,10 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from config import supabase
-from services.knowledge_builder.practice_skill import practice_skill
+from services.knowledge_builder.practice_skill import (
+    get_cached_practice_skill,
+    practice_skill,
+)
 from services.resume_section_questions import (
     get_or_generate_section_questions,
     get_smart_categories,
@@ -165,6 +168,17 @@ def practice_resume_section_get(
     except Exception as exc:
         logger.exception("Resume section question generation failed")
         raise HTTPException(status_code=500, detail=f"Question generation failed: {exc}")
+
+
+@router.get("/status/{skill:path}")
+def practice_status(skill: str):
+    """Check the question cache before the practice page starts generation."""
+    try:
+        cached = get_cached_practice_skill(skill)
+        return cached or {"cached": False}
+    except Exception as exc:
+        logger.warning("Practice cache status lookup failed: %s", exc)
+        return {"cached": False}
 
 
 @router.get("/{skill:path}")
