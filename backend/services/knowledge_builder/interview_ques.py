@@ -308,6 +308,7 @@
 
 
 # backend/services/knowledge_builder/interview_ques.py
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import requests
@@ -418,17 +419,21 @@ def extract_interview_questions(source: dict):
     chunks = split_text(article)
     print(f"Chunks created: {len(chunks)}")
 
-    questions = []
-
-    for i, chunk in enumerate(chunks):
-        print(f"Processing Chunk {i+1}/{len(chunks)}")
-
+    def process_chunk(index, chunk):
+        print(f"Processing Chunk {index + 1}/{len(chunks)}")
         try:
             result = extract_chunk(chunk)
-            questions.extend(result.get("questions", []))
-        except Exception as e:
-            print(f"Chunk {i+1} extraction failed:", e)
-            continue
+            return result.get("questions", [])
+        except Exception as exc:
+            print(f"Chunk {index + 1} extraction failed:", exc)
+            return []
+
+    # Keep concurrency bounded to avoid overwhelming the LLM provider.
+    with ThreadPoolExecutor(max_workers=max(1, min(3, len(chunks)))) as executor:
+        chunk_results = list(executor.map(
+            lambda pair: process_chunk(*pair), enumerate(chunks)
+        ))
+    questions = [question for batch in chunk_results for question in batch]
 
     questions = deduplicate_questions(questions)
     print(f"Total Questions extracted: {len(questions)}")
