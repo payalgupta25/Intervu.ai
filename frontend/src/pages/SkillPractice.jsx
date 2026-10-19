@@ -36,6 +36,7 @@ export default function SkillPractice() {
   const [bank, setBank] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadingMessage, setLoadingMessage] = useState("Loading questions...");
+      const [graphProgress, setGraphProgress] = useState({});
   const [error, setError] = useState("");
 
   const [current, setCurrent] = useState(0);
@@ -71,8 +72,9 @@ export default function SkillPractice() {
         }
 
         setLoadingMessage("Generating questions...");
+        setGraphProgress({});
         const response = await fetch(
-          `${API}/practice/${encodeURIComponent(skill)}`,
+          `${API}/practice/generate/${encodeURIComponent(skill)}`,
           {
             signal: controller.signal,
           }
@@ -86,8 +88,43 @@ export default function SkillPractice() {
           );
         }
 
-        const data = await response.json();
-        setBank(data);
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let completed = false;
+
+        while (true) {
+          const { value, done } = await reader.read();
+          buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+          const messages = buffer.split("\n\n");
+          buffer = messages.pop() || "";
+
+          for (const message of messages) {
+            const line = message.split("\n").find((part) => part.startsWith("data: "));
+            if (!line) continue;
+            const event = JSON.parse(line.slice(6));
+            if (event.type === "node_started" || event.type === "node_completed") {
+              const state = event.type === "node_started" ? "running" : "completed";
+              setGraphProgress((previous) => ({ ...previous, [event.node]: state }));
+            } else if (event.type === "error") {
+              throw new Error(event.message || "Question generation failed.");
+            } else if (event.type === "complete") {
+              setGraphProgress((previous) => ({
+                ...previous,
+                build_graph: "completed",
+                graph_questions: "completed",
+                discover_sources: "completed",
+                extract_sources: "completed",
+                merge_and_save: "completed",
+              }));
+              setBank(event.data);
+              completed = true;
+            }
+          }
+
+          if (done) break;
+        }
+        if (!completed) throw new Error("Question generation ended before returning questions.");
       } catch (err) {
         if (err.name !== "AbortError") {
           console.error(err);
@@ -216,6 +253,9 @@ export default function SkillPractice() {
   // --------------------------------------------------
 
   if (loading) {
+    if (loadingMessage === "Generating questions...") {
+      return <QuestionGenerationGraph progress={graphProgress} skill={skill} />;
+    }
     return (
       <div className="h-screen overflow-hidden bg-[#050505] flex items-center justify-center text-white">
         <div className="flex flex-col items-center gap-5">
@@ -860,6 +900,94 @@ export default function SkillPractice() {
 
         </div>
 
+      </div>
+    </div>
+  );
+}
+
+function QuestionGenerationGraph({ progress, skill }) {
+  const nodeStyle = (state) => {
+    if (state === "completed") return "border-emerald-400/60 bg-emerald-400/10 text-emerald-200";
+    if (state === "running") return "border-red-300 bg-red-300/10 text-red-100 shadow-[0_0_24px_rgba(103,232,249,0.14)] animate-pulse";
+    return "border-white/10 bg-white/[0.025] text-slate-500";
+  };
+  const Node = ({ id, label }) => {
+    const state = progress[id] || "pending";
+    return (
+      <div className={`relative z-10 flex min-h-[74px] min-w-[158px] flex-col justify-center rounded-xl border px-4 py-3 transition-all duration-500 ${nodeStyle(state)}`}>
+        <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] opacity-60">
+          {state === "running" && <i className="h-1.5 w-1.5 rounded-full bg-cyan-200 animate-pulse" />}
+          {id.replaceAll("_", " ")}
+        </span>
+        <span className="mt-1 text-xs font-semibold">{label}</span>
+        <span className="mt-1 text-[10px] uppercase tracking-wider opacity-70">
+          {state === "completed" ? "Done" : state === "running" ? "Running" : "Waiting"}
+        </span>
+      </div>
+    );
+  };
+  const Link = ({ active }) => (
+    <div className={`relative h-px w-8 shrink-0 ${active ? "bg-emerald-400/80" : "bg-white/10"}`}>
+      {active && <span className="absolute -right-0.5 -top-[3px] h-[7px] w-[7px] rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,0.8)]" />}
+    </div>
+  );
+  const Fork = () => (
+    <svg className="h-[168px] w-8 shrink-0 overflow-visible" viewBox="0 0 32 168" fill="none" aria-hidden="true">
+      <path d="M0 84H12M12 37V131M12 37H32M12 131H32" stroke="rgba(255,255,255,0.14)" strokeWidth="1.5" />
+      <path d="M0 84H12M12 37V131M12 37H32M12 131H32" stroke="rgba(52,211,153,0.85)" strokeWidth="1.5" pathLength="1" strokeDasharray="1" className="transition-[stroke-dashoffset] duration-700" style={{ strokeDashoffset: progress.build_graph || progress.discover_sources ? 0 : 1 }} />
+    </svg>
+  );
+  const Join = () => (
+    <svg className="h-[168px] w-8 shrink-0 overflow-visible" viewBox="0 0 32 168" fill="none" aria-hidden="true">
+      <path d="M0 37H16V84H32M0 131H16V84" stroke="rgba(255,255,255,0.14)" strokeWidth="1.5" />
+      <path d="M0 37H16V84H32M0 131H16V84" stroke="rgba(52,211,153,0.85)" strokeWidth="1.5" pathLength="1" strokeDasharray="1" className="transition-[stroke-dashoffset] duration-700" style={{ strokeDashoffset: progress.merge_and_save ? 0 : 1 }} />
+    </svg>
+  );
+
+  return (
+    <div className="h-screen overflow-hidden bg-[#050505] text-white flex items-center justify-center px-5">
+      <div className="w-full max-w-6xl">
+        <div className="mb-10 text-center">
+          <div className="mx-auto mb-4 h-9 w-9 rounded-full border border-emerald-400/30 bg-emerald-400/10 flex items-center justify-center">
+            <span className="h-2 w-2 rounded-full bg-emerald-300 animate-pulse" />
+          </div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-emerald-300">LangGraph · live execution</p>
+          <h1 className="mt-3 text-2xl font-semibold">Generating questions for {skill}</h1>
+          {/* <p className="mt-2 text-sm text-slate-500">Parallel research branches join before the question bank is saved.</p> */}
+        </div>
+
+        <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-white/[0.015] p-5 md:p-8">
+          <div className="mx-auto flex w-max items-center gap-3">
+            <div className="flex min-w-[88px] flex-col items-center justify-center rounded-full border border-white/15 bg-white/[0.04] px-5 py-5 text-center">
+              <span className="font-mono text-[10px] tracking-[0.15em] text-slate-400">START</span>
+              <span className="mt-1 text-[10px] text-slate-600">{skill}</span>
+            </div>
+            <Fork />
+            <div className="flex flex-col gap-5">
+              <div className="flex items-center">
+                <Node id="build_graph" label="Build concept graph" />
+                <Link active={Boolean(progress.graph_questions)} />
+                <Node id="graph_questions" label="Generate questions" />
+              </div>
+              <div className="flex items-center">
+                <Node id="discover_sources" label="Find interview sources" />
+                <Link active={Boolean(progress.extract_sources)} />
+                <Node id="extract_sources" label="Extract source questions" />
+              </div>
+            </div>
+            <Join />
+            <Node id="merge_and_save" label="Merge and save" />
+            <Link active={Boolean(progress.merge_and_save)} />
+            <div className="flex min-w-[76px] flex-col items-center justify-center rounded-full border border-white/10 bg-white/[0.025] px-4 py-5 text-center">
+              <span className="font-mono text-[10px] tracking-[0.15em] text-slate-500">END</span>
+            </div>
+          </div>
+        </div>
+        <div className="mt-5 flex justify-center gap-5 text-[10px] uppercase tracking-[0.14em] text-slate-600">
+          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-cyan-300" />Running</span>
+          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-emerald-400" />Completed</span>
+          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-slate-700" />Waiting</span>
+        </div>
       </div>
     </div>
   );
