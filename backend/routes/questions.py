@@ -1,15 +1,18 @@
 # backend/routes/questions.py
 import logging
 import traceback
+import json
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from config import supabase
 from services.knowledge_builder.practice_skill import (
     get_cached_practice_skill,
     practice_skill,
+    practice_skill_events,
 )
 from services.resume_section_questions import (
     get_or_generate_section_questions,
@@ -179,6 +182,20 @@ def practice_status(skill: str):
     except Exception as exc:
         logger.warning("Practice cache status lookup failed: %s", exc)
         return {"cached": False}
+
+
+@router.get("/generate/{skill:path}")
+def practice_generate_stream(skill: str):
+    """Stream real LangGraph task progress while creating a question bank."""
+    def events():
+        for event in practice_skill_events(skill):
+            yield f"data: {json.dumps(event)}\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.get("/{skill:path}")

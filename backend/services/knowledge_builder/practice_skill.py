@@ -379,3 +379,39 @@ def practice_skill(skill: str):
         "sources": result.get("sources", []),
         "cached": False
     }
+
+
+def practice_skill_events(skill: str):
+    """Yield LangGraph task progress and the final question bank for SSE clients."""
+    skill_key = canonicalize_skill(skill)
+    try:
+        cached_response = get_cached_practice_skill(skill_key)
+        if cached_response:
+            yield {"type": "complete", "data": cached_response}
+            return
+
+        result = {}
+        for event in knowledge_graph.stream(
+            {"skill": skill_key}, stream_mode="debug"
+        ):
+            event_type = event.get("type")
+            payload = event.get("payload", {})
+            if event_type == "task":
+                yield {"type": "node_started", "node": payload.get("name")}
+            elif event_type == "task_result":
+                node = payload.get("name")
+                result.update(payload.get("result") or {})
+                yield {"type": "node_completed", "node": node}
+
+        yield {
+            "type": "complete",
+            "data": {
+                "skill_name": skill,
+                "question_bank": result.get("merged_bank", {}),
+                "sources": result.get("sources", []),
+                "cached": False,
+            },
+        }
+    except Exception as exc:
+        logger.exception("Question generation graph failed for %s", skill_key)
+        yield {"type": "error", "message": str(exc)}
