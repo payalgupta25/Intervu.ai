@@ -175,7 +175,7 @@ function Nav() {
           onClick={() => navigate("/login")}
         >Log in</button>
         <button className="nav-btn" style={{
-          background: "linear-gradient(135deg, #3B82F6, #34D399)",
+          background: "linear-gradient(135deg, #10B982, #10B983,)",
           border: "none", color: "#fff", borderRadius: 8, cursor: "pointer",
           boxShadow: "0 0 20px rgba(51,122,153,0.4)", transition: "all 0.2s",
         }}
@@ -544,18 +544,75 @@ function Faq() {
 function Cta() {
   const navigate = useNavigate();
   return (
-    <section className="ls-wrap" style={{ paddingBottom: "6rem" }}>
-      <Reveal className="ls-cta">
-        <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "#34D399", letterSpacing: "0.15em", marginBottom: 16 }}>// YOUR_NEXT_INTERVIEW.PREPARE()</div>
-        <h2 style={{ fontSize: "clamp(26px,6vw,40px)", fontWeight: 900, letterSpacing: "-0.03em", lineHeight: 1.1, color: "#E8E8F0", marginBottom: 14 }}>
-          The interview is about{" "}
-          <span style={{ background: "linear-gradient(135deg,#7C3AED,#06B6D4)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>you</span>.<br />Prepare like it.
-        </h2>
-        <p style={{ color: "#8888A8", fontSize: 16, lineHeight: 1.6, marginBottom: 28 }}>Upload your resume today and let your agents get to work.</p>
-        <button className="ls-btn" onClick={() => navigate("/signup")}>Build your interview profile →</button>
-        <div style={{ marginTop: 20, color: "#444460", fontSize: 13 }}>Free to start · No credit card needed</div>
-      </Reveal>
-    </section>
+   <section
+  style={{
+    width: "100%",
+    maxWidth: 1100,
+    margin: "0 auto",
+    padding: "0 1.25rem 6rem",
+    boxSizing: "border-box",
+  }}
+>
+  <Reveal
+    className="ls-cta"
+    style={{
+      textAlign: "center",
+      padding: "56px 24px",
+      borderRadius: 24,
+      background: "radial-gradient(ellipse at top, rgba(16,185,129,0.12), transparent 70%)",
+      border: "1px solid rgba(52,211,153,0.25)",
+    }}
+  >
+    <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "#34D399", letterSpacing: "0.15em", marginBottom: 16 }}>
+      // YOUR_NEXT_INTERVIEW.PREPARE()
+    </div>
+
+    <h2 style={{ fontSize: "clamp(26px,6vw,40px)", fontWeight: 900, letterSpacing: "-0.03em", lineHeight: 1.1, color: "#E8E8F0", marginBottom: 14 }}>
+      The interview is about{" "}
+      <span
+        style={{
+          display: "inline-block",
+          backgroundImage: "linear-gradient(135deg,#34D399,#059669)",
+          WebkitBackgroundClip: "text",
+          backgroundClip: "text",
+          WebkitTextFillColor: "transparent",
+          color: "transparent",
+        }}
+      >
+        you
+      </span>
+      .<br />Prepare like it.
+    </h2>
+
+    <p style={{ color: "#8888A8", fontSize: 16, lineHeight: 1.6, marginBottom: 28 }}>
+      Upload your resume today and let your agents get to work.
+    </p>
+
+    <button
+      onClick={() => navigate("/signup")}
+      style={{
+        background: "#10B981",
+        color: "#04130C",
+        fontWeight: 700,
+        fontSize: 16,
+        padding: "14px 32px",
+        borderRadius: 16,
+        border: "none",
+        cursor: "pointer",
+        boxShadow: "0 0 30px rgba(16,185,129,0.35)",
+        transition: "background 0.2s",
+      }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = "#34D399")}
+      onMouseLeave={(e) => (e.currentTarget.style.background = "#10B981")}
+    >
+      Build your interview profile →
+    </button>
+
+    <div style={{ marginTop: 20, color: "#444460", fontSize: 13 }}>
+      Free to start · No credit card needed
+    </div>
+  </Reveal>
+</section>
   );
 }
 
