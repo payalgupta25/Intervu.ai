@@ -47,17 +47,23 @@ async def get_categories_endpoint(user_id: str):
             supabase.table("resume_data")
             .select("parsed_json")
             .eq("user_id", user_id)
-            .maybe_single()
+            .limit(1)
             .execute()
         )
 
-        if not result.data:
-            raise HTTPException(
-                status_code=404,
-                detail="Resume not found. Please upload a resume first."
-            )
+        # Use a list query here instead of maybe_single(): the practice landing
+        # page needs an ordinary empty result when a user has not uploaded a
+        # resume yet, and some PostgREST client versions return no response
+        # object for an empty maybe_single() result.
+        rows = getattr(result, "data", None) or []
+        if not rows:
+            return {
+                "success": True,
+                "user_id": user_id,
+                "categories": [],
+            }
 
-        parsed_json = result.data.get("parsed_json") or {}
+        parsed_json = (rows[0] or {}).get("parsed_json") or {}
         categories = get_smart_categories(parsed_json)
 
         return {

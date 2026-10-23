@@ -188,7 +188,7 @@ If you plan to use local LLMs via Ollama:
 
 The `backend` acts as the intelligent core of Intervu.ai, orchestrating all AI services and data management:
 
-*   **Resume & GitHub Processing:** Handles the parsing of uploaded resumes, extraction of key entities, generation of embeddings, and analysis of linked GitHub repositories to build a comprehensive candidate profile.
+*   **Resume & GitHub Processing:** Parses uploaded resumes, extracts key details, and analyzes linked GitHub repositories to build a comprehensive candidate profile.
 *   **LLM Integration:** Leverages `LangChain` to seamlessly interact with various Large Language Models (Ollama, Groq, Gemini) for tasks such as dynamic question generation, conversational AI, and providing detailed feedback.
 *   **Interview State Management:** A sophisticated state machine, built with `LangGraph`, manages the entire flow of mock interview sessions. It ensures context-aware interactions, tracks progress, and adapts questions based on user responses.
 *   **Speech Processing:** Integrates with speech-to-text services to transcribe user's spoken answers during mock interviews, enabling analysis and feedback on verbal communication.

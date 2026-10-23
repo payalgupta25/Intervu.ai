@@ -29,7 +29,24 @@ export async function getResumeCategories() {
   if (authError) throw authError;
   if (!user) throw new Error("User not logged in.");
 
-  const response = await fetch(`${API}/practice/categories/${encodeURIComponent(user.id)}`);
+  // Most visits to Resume Practice happen before a resume has been uploaded.
+  // Check that case directly so an empty resume does not depend on the API
+  // server being up just to show the upload prompt.
+  const { data: resume, error: resumeError } = await supabase
+    .from("resume_data")
+    .select("parsed_json")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (resumeError) throw resumeError;
+  if (!resume) return [];
+
+  let response;
+  try {
+    response = await fetch(`${API}/practice/categories/${encodeURIComponent(user.id)}`);
+  } catch {
+    throw new Error("Resume practice is temporarily unavailable. Please make sure the backend server is running and try again.");
+  }
   const body = await response.json().catch(() => ({}));
   if (response.status === 404) return [];
   if (!response.ok) throw new Error(body.detail || "Could not load resume categories.");
