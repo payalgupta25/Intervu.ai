@@ -108,6 +108,27 @@ export default function Profile() {
     toast.success("Profile updated successfully!");
   };
 
+  const parseUploadedResume = async (userId) => {
+    setUploadingResume(true);
+    setResume((current) => current ? { ...current, parse_error: null } : current);
+    try {
+      const response = await fetch(`${API_BASE}/parse-resume/${userId}`, { method: "POST" });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Resume parsing failed. Please try again.");
+      }
+
+      setResume((current) => current ? { ...current, parsed: true, parse_error: null } : current);
+      toast.success("Resume parsed successfully!");
+    } catch (error) {
+      console.error(error);
+      setResume((current) => current ? { ...current, parsed: false, parse_error: error.message } : current);
+      toast.error(error.message || "Resume parsing failed");
+    } finally {
+      setUploadingResume(false);
+    }
+  };
+
   const processResume = async (file) => {
     if (!file) return;
     if (file.type !== "application/pdf") return toast.error("Only PDF files are allowed");
@@ -130,22 +151,21 @@ export default function Profile() {
         );
       if (dbError) throw dbError;
 
-      const response = await fetch(`${API_BASE}/parse-resume/${user.id}`, { method: "POST" });
-      const result = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.error || "Resume parsing failed");
-
-      setResume({
+      const uploadedResume = {
         file_name: file.name,
         storage_path: filePath,
         file_size: file.size,
         uploaded_at: new Date().toISOString(),
-        parsed: true,
-      });
-      toast.success("Resume uploaded successfully!");
+        parsed: false,
+        parse_error: null,
+      };
+      // Show the uploaded file and parsing state immediately, without waiting
+      // for the backend/LLM request to finish.
+      setResume(uploadedResume);
+      await parseUploadedResume(user.id);
     } catch (error) {
       console.error(error);
       toast.error(error.message);
-    } finally {
       setUploadingResume(false);
     }
   };
@@ -174,9 +194,6 @@ export default function Profile() {
 
       const { error: dataError } = await supabase.from("resume_data").delete().eq("user_id", user.id);
       if (dataError) toast.error(dataError.message);
-
-      const { error: embError } = await supabase.from("resume_embeddings").delete().eq("user_id", user.id);
-      if (embError) throw embError;
 
       setResume(null);
       toast.success("Resume deleted successfully!");
@@ -337,16 +354,23 @@ export default function Profile() {
                         Uploaded {new Date(resume.uploaded_at).toLocaleDateString()}
                         {resume.file_size ? `, ${Math.round(resume.file_size / 1024)} KB` : ""}
                       </p>
-                      <p className={`text-sm mt-2 flex items-center gap-2 ${resume.parsed ? "text-green-300" : "text-amber-300"}`}>
-                        <span className={`h-1.5 w-1.5 rounded-full ${resume.parsed ? "bg-green-400" : "bg-amber-400 animate-pulse"}`} />
-                        {resume.parsed ? "Read by the AI" : "Still being read…"}
+                      <p className={`text-sm mt-2 flex items-center gap-2 ${resume.parsed ? "text-green-300" : resume.parse_error ? "text-red-300" : "text-amber-300"}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${resume.parsed ? "bg-green-400" : resume.parse_error ? "bg-red-400" : "bg-amber-400 animate-pulse"}`} />
+                        {resume.parsed ? "Ready for practice" : resume.parse_error ? "Couldn’t read this resume" : uploadingResume ? "Uploading and parsing…" : "Not parsed yet"}
                       </p>
+                      {resume.parse_error && <p className="mt-1 text-xs leading-5 text-red-300/80">{resume.parse_error}</p>}
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2 mt-5">
                     <button onClick={handleViewResume} className="flex items-center gap-2 px-4 py-2 rounded-md border border-zinc-700 text-sm hover:border-green-400 hover:text-green-300 transition-colors">
                       <Eye size={15} /> View
                     </button>
+                    {!resume.parsed && (
+                      <button onClick={() => parseUploadedResume(user.id)} disabled={uploadingResume} className="flex items-center gap-2 px-4 py-2 rounded-md border border-zinc-700 text-sm hover:border-green-400 hover:text-green-300 transition-colors disabled:opacity-50">
+                        <RefreshCw size={15} className={uploadingResume ? "animate-spin" : ""} />
+                        {uploadingResume ? "Parsing…" : "Retry parsing"}
+                      </button>
+                    )}
                     <input type="file" accept=".pdf" className="hidden" id="resume-replace" onChange={handleResumeUpload} />
                     <label htmlFor="resume-replace" className="flex items-center gap-2 px-4 py-2 rounded-md border border-zinc-700 text-sm cursor-pointer hover:border-green-400 hover:text-green-300 transition-colors">
                       <RefreshCw size={15} className={uploadingResume ? "animate-spin" : ""} />

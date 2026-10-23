@@ -30,7 +30,7 @@ def _groq_completion(messages: list[dict[str, str]], *, json_mode: bool) -> str:
     kwargs: dict[str, Any] = {"model": GROQ_MODEL, "messages": messages, "temperature": 0.2}
     if json_mode:
         kwargs["response_format"] = {"type": "json_object"}
-    response = Groq(api_key=GROQ_API_KEY).chat.completions.create(**kwargs)
+    response = Groq(api_key=GROQ_API_KEY, timeout=60.0, max_retries=0).chat.completions.create(**kwargs)
     return response.choices[0].message.content or ""
 
 
@@ -39,11 +39,15 @@ def _gemini_completion(messages: list[dict[str, str]], *, json_mode: bool) -> st
         raise RuntimeError("GEMINI_API_KEY is not configured")
     # Lazy import keeps a Groq-only deployment from failing at startup.
     from google import genai
+    from google.genai import types
     transcript = "\n\n".join(f"{m['role'].upper()}: {m['content']}" for m in messages)
     config: dict[str, Any] = {"temperature": 0.2}
     if json_mode:
         config["response_mime_type"] = "application/json"
-    response = genai.Client(api_key=GEMINI_API_KEY).models.generate_content(
+    response = genai.Client(
+        api_key=GEMINI_API_KEY,
+        http_options=types.HttpOptions(timeout=60_000),
+    ).models.generate_content(
         model=GEMINI_MODEL, contents=transcript, config=config
     )
     if not response.text:
