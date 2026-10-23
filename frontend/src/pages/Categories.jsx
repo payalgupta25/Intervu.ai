@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Award, Briefcase, Code2, FolderGit2, GraduationCap, Star, User,
-  Sparkles, ChevronRight, Terminal,
+  Sparkles, ChevronRight, Terminal, FileText, UploadCloud, ArrowRight, CircleAlert,
 } from "lucide-react";
 import { getResumeCategories } from "../lib/resumeService";
 
@@ -95,19 +95,62 @@ export default function Categories() {
   // ---------- Empty state ----------
   if (!parsedResume?.length) {
     return (
-      <div className="min-h-screen bg-black flex flex-col items-center justify-center text-white gap-5 px-6">
-        <div className="h-14 w-14 rounded-lg border border-white/10 bg-[#0a0a0a] flex items-center justify-center">
-          <Terminal size={24} className="text-emerald-400" />
-        </div>
-        <p className="text-slate-400 text-center">
-          No interview-ready sections were found. Upload a resume with skills, experience, projects, education, or other substantive sections to get started.
-        </p>
-        <button
-          onClick={() => navigate("/dashboard")}
-          className="rounded-lg bg-emerald-400 text-black font-semibold px-5 py-3 hover:bg-emerald-300 transition"
-        >
-          Go to Dashboard
-        </button>
+      <div className="min-h-screen bg-[#070A08] text-white relative overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 [background-image:radial-gradient(#ffffff0a_1px,transparent_1px)] [background-size:24px_24px]" />
+        <div className="pointer-events-none absolute left-1/2 top-24 h-72 w-72 -translate-x-1/2 rounded-full bg-rose-400/10 blur-[100px]" />
+        <main className="relative mx-auto flex min-h-screen max-w-6xl items-center px-6 py-16 md:px-10">
+          <div className="grid w-full items-center gap-14 lg:grid-cols-[1fr_0.9fr]">
+            <section className="max-w-xl">
+              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-rose-400/20 bg-rose-400/[.06] px-3.5 py-1.5">
+                <CircleAlert size={14} className="text-rose-400" />
+                <span className="font-mono text-xs tracking-wide text-slate-300">OOPS · RESUME NOT FOUND</span>
+              </div>
+              <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
+                Upload your resume to <span className="text-rose-400">get started.</span>
+              </h1>
+              <p className="mt-5 max-w-lg text-base leading-7 text-slate-400">
+                Get interview questions based on your experience.
+              </p>
+              <div className="mt-7 flex flex-wrap items-center gap-4">
+                <button
+                  onClick={() => navigate("/profile")}
+                  className="inline-flex items-center gap-2 rounded-lg bg-rose-500 px-5 py-3 font-semibold text-white transition hover:bg-rose-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300"
+                >
+                  <UploadCloud size={18} /> Upload your resume <ArrowRight size={17} />
+                </button>
+                <span className="text-xs text-slate-500">PDF · up to 5 MB</span>
+              </div>
+              <button onClick={() => navigate("/dashboard")} className="mt-6 text-sm text-slate-500 transition hover:text-slate-300">
+                Back to dashboard
+              </button>
+            </section>
+
+            <div className="relative mx-auto w-full max-w-sm" aria-hidden="true">
+              <div className="absolute inset-8 rounded-full bg-rose-400/10 blur-3xl" />
+              <div className="relative rotate-[-3deg] rounded-2xl border border-white/10 bg-[#0C110E] p-5 shadow-2xl shadow-black/50">
+                <div className="flex items-center justify-between border-b border-white/[.08] pb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-rose-400/10 text-rose-400"><FileText size={21} /></div>
+                    <div><div className="h-2 w-24 rounded bg-slate-200/80" /><div className="mt-2 h-1.5 w-16 rounded bg-slate-600/70" /></div>
+                  </div>
+                  <span className="rounded border border-rose-400/20 px-2 py-1 font-mono text-[9px] text-rose-300">RESUME.PDF</span>
+                </div>
+                <div className="space-y-5 py-5">
+                  {[["EXPERIENCE", ["w-full", "w-4/5"]], ["PROJECTS", ["w-11/12", "w-3/4"]], ["SKILLS", ["w-4/5", "w-2/3"]]].map(([title, lines]) => (
+                    <div key={title}>
+                      <p className="mb-2 font-mono text-[9px] tracking-[.2em] text-rose-300">{title}</p>
+                      {lines.map((width, index) => <div key={index} className={`mb-1.5 h-1.5 rounded bg-white/[.12] ${width}`} />)}
+                    </div>
+                  ))}
+                </div>
+                <div className="rounded-lg border border-dashed border-rose-400/30 bg-rose-400/[.04] p-3 text-center font-mono text-[10px] text-rose-300">YOUR EXPERIENCE → PRACTICE QUESTIONS</div>
+              </div>
+              <div className="absolute -right-3 top-24 rounded-xl border border-rose-400/20 bg-[#171012] px-3 py-2 shadow-xl">
+                <div className="flex items-center gap-2 text-xs text-slate-200"><Sparkles size={14} className="text-rose-400" /> Tailored for you</div>
+              </div>
+            </div>
+          </div>
+        </main>
       </div>
     );
   }
