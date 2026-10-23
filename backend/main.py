@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Request
 from fastapi.responses import JSONResponse
 import traceback
+import logging
 
 from routes.speech import router as speech_router
 from routes.questions import router as questions_router
@@ -15,13 +16,14 @@ from routes.interview import router as interview_router
 from routes.test import router as test_router
 from routes.mock import router as mock_router
 
-from services.resume_embeddings import generate_embeddings
 from services.resume_parser import extract_resume_text
 from services.resume_llm import generate_resume_json
 from services.github_service import clone_repo
 
 import tempfile
 import os
+
+logger = logging.getLogger(__name__)
 
 
 load_dotenv()
@@ -102,6 +104,7 @@ def home():
 def parse_resume(user_id: str):
 
     try:
+        logger.info("Starting resume parse for user %s", user_id)
 
         # Fetch resume metadata
         response = (
@@ -132,6 +135,7 @@ def parse_resume(user_id: str):
             .from_("resumes")
             .download(storage_path)
         )
+        logger.info("Downloaded resume PDF for user %s (%s bytes)", user_id, len(pdf_bytes))
 
         # Create temporary file
         with tempfile.NamedTemporaryFile(
@@ -150,53 +154,18 @@ def parse_resume(user_id: str):
 
         # Delete temporary file
         os.remove(temp_path)
+        if not resume_text:
+            raise ValueError("No readable text was found in this PDF. Try a text-based PDF rather than a scanned image.")
+        logger.info("Extracted %s characters from resume for user %s", len(resume_text), user_id)
 
         # Generate structured JSON
+        logger.info("Generating structured resume data for user %s", user_id)
         parsed_json = generate_resume_json(
             resume_text
         )
+        logger.info("Finished structured resume parsing for user %s", user_id)
 
-        # Delete old embeddings
-        supabase.table(
-            "resume_embeddings"
-        ).delete().eq(
-            "user_id",
-            user_id
-        ).execute()
-
-
-        # Generate new embeddings
-        embeddings = generate_embeddings(
-            resume_text
-        )
-
-
-        # Prepare rows for DB
-        embedding_rows = []
-
-        for item in embeddings:
-        
-            embedding_rows.append({
-            
-                "user_id": user_id,
-
-                "chunk_index": item["chunk_index"],
-
-                "chunk_text": item["chunk_text"],
-
-                "embedding": item["embedding"]
-
-            })
-
-
-        # Insert into pgvector table
-        supabase.table(
-            "resume_embeddings"
-        ).insert(
-            embedding_rows
-        ).execute()
-
-        # Update database
+        # Section practice uses parsed resume data directly.
         supabase.table(
             "resume_data"
         ).upsert({
@@ -226,8 +195,7 @@ def parse_resume(user_id: str):
         }
 
     except Exception as e:
-
-        print(e)
+        logger.exception("Resume parsing failed for user %s", user_id)
 
         return {
 
