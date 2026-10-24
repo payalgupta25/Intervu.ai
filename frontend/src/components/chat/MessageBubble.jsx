@@ -1,4 +1,5 @@
 import "./Chattheme.css";
+import AssistantMessageContent from "./AssistantMessageContent";
 
 export default function MessageBubble({ message }) {
   const isUser = message.role === "user";
@@ -22,7 +23,7 @@ export default function MessageBubble({ message }) {
             : "rounded-bl-sm border border-white/[0.06] bg-white/[0.04] text-slate-200 backdrop-blur-sm"
         }`}
       >
-        {message.content}
+        {isUser ? message.content : <AssistantMessageContent content={message.content} />}
       </div>
     </div>
   );
