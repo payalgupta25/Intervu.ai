@@ -6,6 +6,7 @@ import ChatInput from "./ChatInput";
 import {
   createChat,
   getMessages,
+  getWidgetChatStorageKey,
   sendMessage,
 } from "../../lib/chatService";
 
@@ -29,12 +30,13 @@ export default function FloatingChat() {
 
   async function initializeChat() {
     try {
-      let id = sessionStorage.getItem("widget_chat_id");
+      const storageKey = await getWidgetChatStorageKey();
+      let id = sessionStorage.getItem(storageKey);
 
       if (!id) {
         const chat = await createChat();
         id = chat.id;
-        sessionStorage.setItem("widget_chat_id", id);
+        sessionStorage.setItem(storageKey, id);
       }
 
       setChatId(id);
@@ -55,7 +57,7 @@ export default function FloatingChat() {
         const chat = await createChat();
         currentChatId = chat.id;
         setChatId(currentChatId);
-        sessionStorage.setItem("widget_chat_id", currentChatId);
+        sessionStorage.setItem(await getWidgetChatStorageKey(), currentChatId);
       } catch (err) {
         console.error("Failed to create chat:", err);
         return;

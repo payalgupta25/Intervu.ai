@@ -14,14 +14,24 @@ async function getUserId() {
   return session.user.id;
 }
 
+async function getAuthHeaders(extra = {}) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) throw new Error("User not authenticated");
+  return { ...extra, Authorization: `Bearer ${session.access_token}` };
+}
+
+export async function getWidgetChatStorageKey() {
+  return `widget_chat_id:${await getUserId()}`;
+}
+
 export async function createChat() {
   const user_id = await getUserId();
 
   const response = await fetch(`${API}/chat/new`, {
     method: "POST",
-    headers: {
+    headers: await getAuthHeaders({
       "Content-Type": "application/json",
-    },
+    }),
     body: JSON.stringify({
       user_id,
     }),
@@ -38,7 +48,9 @@ export async function createChat() {
 export async function getChats() {
   const user_id = await getUserId();
 
-  const response = await fetch(`${API}/chat/${user_id}`);
+  const response = await fetch(`${API}/chat/${user_id}`, {
+    headers: await getAuthHeaders(),
+  });
 
   if (!response.ok) {
     const errData = await response.json().catch(() => ({}));
@@ -52,7 +64,8 @@ export async function getMessages(chatId) {
   const user_id = await getUserId();
 
   const response = await fetch(
-    `${API}/chat/messages/${chatId}?user_id=${encodeURIComponent(user_id)}`
+    `${API}/chat/messages/${chatId}?user_id=${encodeURIComponent(user_id)}`,
+    { headers: await getAuthHeaders() }
   );
 
   if (!response.ok) {
@@ -70,9 +83,9 @@ export async function sendMessage(chatId, content) {
     `${API}/chat/${chatId}/message`,
     {
       method: "POST",
-      headers: {
+      headers: await getAuthHeaders({
         "Content-Type": "application/json",
-      },
+      }),
       body: JSON.stringify({
         user_id,
         content,
@@ -95,6 +108,7 @@ export async function deleteChat(chatId) {
     `${API}/chat/${chatId}?user_id=${encodeURIComponent(user_id)}`,
     {
       method: "DELETE",
+      headers: await getAuthHeaders(),
     }
   );
 

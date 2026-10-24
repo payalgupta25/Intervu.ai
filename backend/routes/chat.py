@@ -1,6 +1,6 @@
 import time
 from typing import List, Dict, Any
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Header
 from models.chat import ChatResponse, CreateChatRequest, SendMessageRequest
 from config import supabase
 from services.chatbot.chatbot import process_chat_message, fetch_and_validate_chat_ownership
@@ -26,12 +26,27 @@ def validate_user_id(user_id: str) -> None:
         raise HTTPException(status_code=400, detail="Valid user_id is required")
 
 
+def require_authenticated_user(authorization: str | None, claimed_user_id: str) -> str:
+    """Verify the Supabase access token and reject mismatched client user IDs."""
+    validate_user_id(claimed_user_id)
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Authentication required")
+    token = authorization[7:].strip()
+    try:
+        auth_user = supabase.auth.get_user(token).user
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid or expired session")
+    if not auth_user or str(auth_user.id) != claimed_user_id:
+        raise HTTPException(status_code=403, detail="User identity does not match session")
+    return str(auth_user.id)
+
+
 @router.post("/new")
-def create_chat(payload: CreateChatRequest):
-    validate_user_id(payload.user_id)
+def create_chat(payload: CreateChatRequest, authorization: str | None = Header(default=None)):
+    user_id = require_authenticated_user(authorization, payload.user_id)
     try:
         result = supabase.table("chats").insert({
-            "user_id": payload.user_id,
+            "user_id": user_id,
             "title": "New Chat",
         }).execute()
         if not result.data:
@@ -42,8 +57,8 @@ def create_chat(payload: CreateChatRequest):
 
 
 @router.get("/messages/{chat_id}")
-def get_messages(chat_id: str, user_id: str = Query(...)):
-    validate_user_id(user_id)
+def get_messages(chat_id: str, user_id: str = Query(...), authorization: str | None = Header(default=None)):
+    user_id = require_authenticated_user(authorization, user_id)
     fetch_and_validate_chat_ownership(chat_id, user_id)
 
     query = (
@@ -56,8 +71,8 @@ def get_messages(chat_id: str, user_id: str = Query(...)):
     return result.data
 
 @router.get("/{user_id}")
-def get_chats(user_id: str):
-    validate_user_id(user_id)
+def get_chats(user_id: str, authorization: str | None = Header(default=None)):
+    user_id = require_authenticated_user(authorization, user_id)
     result = (
         supabase.table("chats")
         .select("*")
@@ -69,8 +84,8 @@ def get_chats(user_id: str):
 
 
 @router.delete("/{chat_id}")
-def delete_chat(chat_id: str, user_id: str = Query(...)):
-    validate_user_id(user_id)
+def delete_chat(chat_id: str, user_id: str = Query(...), authorization: str | None = Header(default=None)):
+    user_id = require_authenticated_user(authorization, user_id)
     fetch_and_validate_chat_ownership(chat_id, user_id)
 
     supabase.table("chats").delete().eq("id", chat_id).execute()
@@ -78,10 +93,10 @@ def delete_chat(chat_id: str, user_id: str = Query(...)):
 
 
 @router.post("/{chat_id}/message", response_model=ChatResponse)
-def send_message(chat_id: str, payload: SendMessageRequest):
-    validate_user_id(payload.user_id)
+def send_message(chat_id: str, payload: SendMessageRequest, authorization: str | None = Header(default=None)):
+    user_id = require_authenticated_user(authorization, payload.user_id)
     return process_chat_message(
-        user_id=payload.user_id,
+        user_id=user_id,
         chat_id=chat_id,
         message=payload.content,
     )
