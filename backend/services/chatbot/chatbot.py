@@ -4,8 +4,9 @@ from fastapi import HTTPException
 from config import supabase
 from .llm import generate_chat_reply
 from .prompts import SYSTEM_PROMPT
+from .knowledge import build_chat_knowledge_context, resolve_fast_answer
 
-MAX_CONTEXT_MESSAGES = 20
+MAX_CONTEXT_MESSAGES = 10
 
 
 def fetch_and_validate_chat_ownership(chat_id: str, user_id: str) -> Dict[str, Any]:
@@ -35,6 +36,10 @@ def process_chat_message(user_id: str, chat_id: str, message: str) -> Dict[str, 
     # 1. Validate Ownership
     chat_record = fetch_and_validate_chat_ownership(chat_id, user_id)
 
+    # Use the database-owned chat record as the context scope, never a client-selected
+    # user ID for data retrieval.
+    context_user_id = str(chat_record["user_id"])
+
     # 2. Insert User Message
     supabase.table("messages").insert({
         "chat_id": chat_id,
@@ -55,18 +60,31 @@ def process_chat_message(user_id: str, chat_id: str, message: str) -> Dict[str, 
     # Reverse to chronological order
     raw_history = list(reversed(history_res.data or []))
 
-    formatted_messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    for row in raw_history:
-        formatted_messages.append({
-            "role": "assistant" if row["role"] == "assistant" else "user",
-            "content": row["content"],
-        })
-
-    # 4. Invoke LLM
-    try:
-        ai_response = generate_chat_reply(formatted_messages)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"LLM Generation Error: {str(e)}")
+    # Answer saved-repository inventory from the user's rows directly. Product facts are
+    # retrieved from the checked-in codebase PDF and answered with the relevant passages.
+    ai_response = resolve_fast_answer(context_user_id, cleaned_message)
+    if ai_response is None:
+        knowledge_context = build_chat_knowledge_context(context_user_id, cleaned_message)
+        formatted_messages = [{
+            "role": "system",
+            "content": SYSTEM_PROMPT + "\n\n" + knowledge_context +
+            "\n\nAnswer the latest user message only. Keep the answer to one or two sentences by "
+            "default. Give numbered steps only for a how-to request, and only enough steps "
+            "to complete that task. Do not explain implementation unless asked. Treat the "
+            "supplied user records as authoritative; do not direct the user to inspect data "
+            "that is already present in those records. Never claim a feature or page absent "
+            "from the supplied product reference. The reference says the codebase has no "
+            "in-app payment/subscription flow; do not invent prices or paid access.",
+        }]
+        for row in raw_history:
+            formatted_messages.append({
+                "role": "assistant" if row["role"] == "assistant" else "user",
+                "content": row["content"],
+            })
+        try:
+            ai_response = generate_chat_reply(formatted_messages)
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"LLM Generation Error: {str(e)}")
 
     # 5. Save Assistant Response
     supabase.table("messages").insert({

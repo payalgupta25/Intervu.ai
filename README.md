@@ -184,6 +184,24 @@ If you plan to use local LLMs via Ollama:
 
 ## 🔌 Core Logic Overview
 
+### Floating chatbot knowledge
+
+The floating chatbot uses the existing `chats` and `messages` tables. Product
+knowledge is extracted once at backend startup from
+`output/pdf/IntervuAI_Codebase_Architecture_and_Feature_Reference.pdf`, split into
+small overlapping passages, and ranked locally for each product-related question.
+Only the top matching passages are sent to the model. Keep this PDF in backend
+deployments; regenerate it after substantial product/code changes. The lightweight
+lexical retrieval needs no embedding service, vector database, copied knowledge
+table, or migration. For personal questions, the assistant separately loads bounded
+`resume_data` and `repo_analyses` records filtered by the authenticated user's ID.
+Repository inventory requests are answered directly from that user's saved rows.
+
+Chat endpoints verify the Supabase access token and match it to the requested user.
+The widget's session storage key is also user-specific, so switching accounts in the
+same browser does not reuse another account's chat ID. The same existing Supabase
+tables remain the source of truth for profile, resume, and repository data.
+
 ### Backend (FastAPI & Python)
 
 The `backend` acts as the intelligent core of Intervu.ai, orchestrating all AI services and data management:
