@@ -1,5 +1,6 @@
 from time import perf_counter
 from typing import TypedDict
+import logging
 
 from langgraph.graph import END, START, StateGraph
 
@@ -9,6 +10,8 @@ from services.knowledge_builder.graph_ques import generate_questions
 from services.knowledge_builder.interview_ques import extract_from_sources
 from services.knowledge_builder.interview_sources import discover_interview_sources
 from services.knowledge_builder.merge_questions import merge_question_banks
+
+logger = logging.getLogger(__name__)
 
 
 class KnowledgeState(TypedDict, total=False):
@@ -39,7 +42,16 @@ def graph_questions_node(state: KnowledgeState):
 def discover_sources_node(state: KnowledgeState):
     started = perf_counter()
     print("[DEBUG 4] Calling discover_interview_sources...")
-    sources = discover_interview_sources(state["skill"]) or []
+    try:
+        sources = discover_interview_sources(state["skill"]) or []
+    except Exception as exc:
+        # Web sources supplement the generated bank. Search credentials,
+        # quotas, or outages must not discard the independent LLM branch.
+        logger.warning(
+            "Optional web source discovery unavailable (%s); continuing with AI-generated questions. Check TAVILY_API_KEY for authentication failures.",
+            type(exc).__name__,
+        )
+        sources = []
     print(f"[DEBUG 4] Discovered {len(sources)} interview sources in {perf_counter() - started:.2f}s.")
     return {"sources": sources}
 

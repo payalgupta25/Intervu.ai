@@ -1,0 +1,235 @@
+[
+  {
+    "name": "technical skills heading with grouped values",
+    "resume": {
+      "skills": [],
+      "sections": {
+        "Technical Skills": {
+          "Languages": [
+            "Python",
+            "C",
+            "R"
+          ],
+          "Frameworks": "React, FastAPI",
+          "Soft Skills": [
+            "Leadership"
+          ]
+        }
+      }
+    },
+    "expected": [
+      "Python",
+      "C",
+      "R",
+      "React",
+      "FastAPI"
+    ]
+  },
+  {
+    "name": "labelled text and case insensitive duplicates",
+    "resume": {
+      "skills": [
+        "Python"
+      ],
+      "technologies": [
+        "Git"
+      ],
+      "sections": {
+        "TECHNICAL SKILLS": "Languages: python, Java\nTools: Git; Docker | SQL"
+      }
+    },
+    "expected": [
+      "Python",
+      "Git",
+      "Java",
+      "Docker",
+      "SQL"
+    ]
+  },
+  {
+    "name": "aliases and normalized groups",
+    "resume": {
+      "technical_skills": [
+        "C++"
+      ],
+      "normalized": {
+        "Technical Proficiencies": {
+          "Databases": "PostgreSQL"
+        }
+      },
+      "sections": {
+        "Core Competencies": [
+          "System Design"
+        ]
+      }
+    },
+    "expected": [
+      "C++",
+      "System Design",
+      "PostgreSQL"
+    ]
+  },
+  {
+    "name": "named objects omit metadata",
+    "resume": {
+      "skills": [
+        {
+          "name": "Python",
+          "level": "Advanced",
+          "years": 3
+        },
+        {
+          "name": "React",
+          "technologies": [
+            "JavaScript"
+          ]
+        }
+      ]
+    },
+    "expected": [
+      "Python",
+      "React",
+      "JavaScript"
+    ]
+  },
+  {
+    "name": "unrelated and soft skills headings stay excluded",
+    "resume": {
+      "sections": {
+        "Projects": [
+          "Interview App"
+        ],
+        "Soft Skills": [
+          "Leadership"
+        ],
+        "Education": [
+          "University"
+        ]
+      }
+    },
+    "expected": []
+  },
+  {
+    "name": "missing or malformed containers",
+    "resume": {
+      "skills": null,
+      "sections": [],
+      "normalized": "invalid"
+    },
+    "expected": []
+  },
+  {
+    "name": "all skill aliases consolidate without duplicates",
+    "resume": {
+      "skills": [
+        "Python"
+      ],
+      "sections": {
+        "Skill": [
+          "Python",
+          "React"
+        ],
+        "Skills": [
+          "Python",
+          "React"
+        ],
+        "Technical Skills": [
+          "Python",
+          "React"
+        ],
+        "Languages": [
+          "Python",
+          "React"
+        ],
+        "Programming Languages": [
+          "Python",
+          "React"
+        ],
+        "Tech Stack": [
+          "Python",
+          "React"
+        ],
+        "Tech_Stack": [
+          "Python",
+          "React"
+        ],
+        "Technology Stack": [
+          "Python",
+          "React"
+        ],
+        "Tools & Technologies": [
+          "Python",
+          "React"
+        ],
+        "Frameworks": [
+          "Python",
+          "React"
+        ],
+        "Libraries": [
+          "Python",
+          "React"
+        ],
+        "Databases": [
+          "Python",
+          "React"
+        ],
+        "Technical Toolkit": [
+          "Python",
+          "React"
+        ],
+        "Technical Expertise": [
+          "Python",
+          "React"
+        ],
+        "Core Competencies": [
+          "Python",
+          "React"
+        ],
+        "Technical Proficiency": [
+          "Python",
+          "React"
+        ],
+        "techstack": [
+          "Python",
+          "React"
+        ],
+        "technicalSkills": [
+          "Python",
+          "React"
+        ],
+        "Technical Strengths": [
+          "Python",
+          "React"
+        ],
+        "Technical Abilities": [
+          "Python",
+          "React"
+        ],
+        "Technical Acumen": [
+          "Python",
+          "React"
+        ],
+        "Expertise": [
+          "Python",
+          "React"
+        ],
+        "Tooling": [
+          "Python",
+          "React"
+        ],
+        "Skills & Tools": [
+          "Python",
+          "React"
+        ],
+        "Technical Knowledge": [
+          "Python",
+          "React"
+        ]
+      }
+    },
+    "expected": [
+      "Python",
+      "React"
+    ]
+  }
+]

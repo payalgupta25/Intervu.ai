@@ -1,7 +1,8 @@
 import {
   FileText,
   GitBranch,
-  Sparkles,
+  MessagesSquare,
+  Mic,
   Terminal,
   ChevronRight,
   Circle,
@@ -189,7 +190,7 @@ export default function Home() {
         <section className="relative z-10 px-6 sm:px-10 pt-8 lg:pt-6 pb-6 shrink-0">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-emerald-500/20 bg-emerald-500/[0.06] text-xs font-mono text-emerald-300 mb-5">
-              <Sparkles size={12} />
+              <Mic size={12} />
               AI-powered mock interviews
             </div>
 
@@ -278,7 +279,7 @@ export default function Home() {
 
               <div className="flex items-center justify-between mb-5">
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-400/20 to-amber-400/10 flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
-                  <Sparkles size={22} className="text-emerald-300" />
+                  <MessagesSquare size={22} className="text-emerald-300" />
                 </div>
                 <span className="flex items-center gap-1 text-[11px] font-mono text-amber-300/80">
                   <Circle size={6} className="fill-amber-300 text-amber-300" />

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Practice layout fixture</title></head>
+  <body style="margin:0">
+    <div id="root"></div>
+    <script type="module">
+      import React from "react";
+      import { createRoot } from "react-dom/client";
+      import PracticeSession from "../src/components/practice/PracticeSession.jsx";
+      import QuestionGenerationGraph from "../src/components/practice/QuestionGenerationGraph.jsx";
+      import "../src/index.css";
+      const params = new URLSearchParams(location.search);
+      const answer = "Start by separating the API layer from business logic. Validate inputs, write focused tests, and monitor latency before adding a cache. Explain the trade-offs and use concrete measurements to check the result.\n\n".repeat(30);
+      const questions = [
+        { question: "How did you design your project's API, and what would you change to handle ten times the traffic?", answer },
+        { question: "What was the most difficult technical decision?", answer: "Compare the alternatives, explain your constraints, and describe the outcome." },
+      ];
+      createRoot(document.getElementById("root")).render(params.has("graph")
+        ? React.createElement(QuestionGenerationGraph, { skill: "Natural Language Processing", progress: { build_graph: "completed", graph_questions: "running", discover_sources: "completed", extract_sources: "running" } })
+        : React.createElement(PracticeSession, { title: params.get("title") || "Projects", questions, onBack: () => {}, onExport: () => {}, warning: params.has("warning") }));
+    </script>
+  </body>
+</html>

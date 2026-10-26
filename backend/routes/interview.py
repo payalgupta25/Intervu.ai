@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 from config import supabase
 from fastapi import HTTPException
+from services.resume_skills import extract_resume_skills, is_skills_heading
 
 router = APIRouter(
     prefix="/interview",
@@ -32,7 +33,7 @@ def get_interview_dashboard(user_id: str):
     preparation_tree = []
 
     # ---------- Skills ----------
-    skills = parsed_json.get("skills", [])
+    skills = extract_resume_skills(parsed_json)
 
     if skills:
         preparation_tree.append({
@@ -68,7 +69,7 @@ def get_interview_dashboard(user_id: str):
     # ---------- Everything else ----------
     for key, value in parsed_json.get("normalized", {}).items():
 
-        if key == "projects":
+        if key == "projects" or is_skills_heading(key):
             continue
 
         if isinstance(value, list) and value:

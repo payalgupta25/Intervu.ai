@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import toast from "react-hot-toast";
 import { ArrowLeft, UploadCloud, FileText, Eye, RefreshCw, Trash2, Check, Save } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
@@ -38,6 +38,8 @@ const serif = { fontFamily: "'Iowan Old Style','Palatino Linotype',Palatino,Geor
 
 export default function Profile() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = location.state?.returnTo === "/practice" ? "/practice" : "/dashboard";
 
   const [user, setUser] = useState(null);
   const [githubUsername, setGithubUsername] = useState("");
@@ -90,6 +92,10 @@ export default function Profile() {
   };
 
   const handleSave = async () => {
+    if (saving || uploadingResume) return;
+    if (returnTo === "/practice" && !resume?.parsed) {
+      return toast.error("Upload and successfully parse your resume before continuing to practice.");
+    }
     if (githubUsername && !/^[a-zA-Z0-9-]+$/.test(githubUsername)) {
       return toast.error("Invalid Github username");
     }
@@ -106,6 +112,7 @@ export default function Profile() {
       return toast.error("Failed to save profile");
     }
     toast.success("Profile updated successfully!");
+    navigate(returnTo, { replace: true });
   };
 
   const parseUploadedResume = async (userId) => {
@@ -457,11 +464,11 @@ export default function Profile() {
           <p className="text-sm text-zinc-500 hidden sm:block">Changes to GitHub and roles apply once you save.</p>
           <button
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || uploadingResume}
             className="ml-auto flex items-center gap-2 rounded-md bg-green-400 text-black font-bold px-6 py-2.5 hover:bg-green-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-300"
           >
             <Save size={16} />
-            {saving ? "Saving…" : "Save changes"}
+            {saving ? "Saving…" : uploadingResume ? "Processing resume…" : "Save changes"}
           </button>
         </div>
       </div>

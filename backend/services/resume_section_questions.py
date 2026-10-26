@@ -24,6 +24,7 @@ from typing import Any, Optional
 
 from config import supabase
 from services.llm_service import generate_llm_json
+from services.resume_skills import extract_resume_skills, is_skills_heading
 
 logger = logging.getLogger(__name__)
 
@@ -60,12 +61,6 @@ def is_excluded_section(name: str) -> bool:
     """Checks if a section name matches the blacklist of non-interviewable sections."""
     clean = re.sub(r"[\W_]+", " ", str(name).strip().lower()).strip()
     return any(re.search(pat, clean) for pat in EXCLUDED_PATTERNS)
-
-
-def is_skills_heading(name: str) -> bool:
-    """Checks if a heading represents technical skills or technologies."""
-    clean = str(name).strip().lower()
-    return bool(re.search(r"skill|technolog|competenc", clean))
 
 
 def canonicalize_section_key(name: str) -> str:
@@ -134,14 +129,7 @@ def get_smart_categories(parsed_json: dict) -> list[dict]:
         normalized = {}
 
     # 1. Consolidated Skills
-    skills_list = parsed_json.get("skills") or []
-    if isinstance(sections, dict):
-        for k, v in sections.items():
-            if is_skills_heading(k) and _has_content(v):
-                if not skills_list:
-                    skills_list = v if isinstance(v, list) else [v]
-                elif isinstance(v, list):
-                    skills_list = list(skills_list) + v
+    skills_list = extract_resume_skills(parsed_json)
 
     if _has_content(skills_list):
         count = len(skills_list) if isinstance(skills_list, (list, dict)) else 1

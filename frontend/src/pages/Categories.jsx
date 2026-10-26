@@ -113,7 +113,7 @@ export default function Categories() {
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-4">
                 <button
-                  onClick={() => navigate("/profile")}
+                  onClick={() => navigate("/profile", { state: { returnTo: "/practice" } })}
                   className="inline-flex items-center gap-2 rounded-lg bg-rose-500 px-5 py-3 font-semibold text-white transition hover:bg-rose-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300"
                 >
                   <UploadCloud size={18} /> Upload your resume <ArrowRight size={17} />
@@ -163,7 +163,7 @@ export default function Categories() {
       <div className="relative px-6 md:px-10 py-14 max-w-6xl mx-auto">
         {/* eyebrow pill */}
         <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/[0.06] px-3.5 py-1.5 mb-6">
-          <Sparkles size={14} className="text-emerald-400" />
+          <FileText size={14} className="text-emerald-400" />
           <span className="font-mono text-xs text-emerald-300 tracking-wide">
             resume-driven practice sections
           </span>

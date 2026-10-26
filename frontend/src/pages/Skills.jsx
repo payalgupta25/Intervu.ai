@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Code2, ChevronRight, Terminal, Braces } from "lucide-react";
 import { getParsedResume } from "../lib/resumeService";
-import { supabase } from "../lib/supabaseClient";
+import { collectResumeSkills } from "../lib/resumeSkills";
 
 // Non-technical patterns (soft skills, behavioral traits, achievements, metrics, sentences)
 const NON_TECHNICAL_PATTERNS = [
@@ -65,13 +65,12 @@ function isTechnicalSkill(skill) {
   const trimmed = skill.trim();
   const lower = trimmed.toLowerCase();
 
+  if (KNOWN_TECHNICAL_SET.has(lower)) return true;
+
   // Too long or too many words to be a technical skill/language
   if (trimmed.length < 2 || trimmed.length > 35) return false;
   const wordCount = trimmed.split(/\s+/).length;
   if (wordCount > 4) return false;
-
-  // Exact match with known technical skills/languages
-  if (KNOWN_TECHNICAL_SET.has(lower)) return true;
 
   // Reject non-technical / soft-skills / metrics
   for (const pattern of NON_TECHNICAL_PATTERNS) {
@@ -81,28 +80,6 @@ function isTechnicalSkill(skill) {
   }
 
   return true;
-}
-
-function normalizeSkills(rawSkills, rawTechnologies) {
-  const allItems = [
-    ...(Array.isArray(rawSkills) ? rawSkills : rawSkills ? [rawSkills] : []),
-    ...(Array.isArray(rawTechnologies) ? rawTechnologies : rawTechnologies ? [rawTechnologies] : []),
-  ];
-
-  const list = allItems.flatMap((s) => {
-    if (typeof s === "string") {
-      return s.split(/[,;]+/).map((item) => item.trim());
-    }
-    if (Array.isArray(s?.technologies)) {
-      return s.technologies.flatMap((t) =>
-        typeof t === "string" ? t.split(/[,;]+/).map((item) => item.trim()) : []
-      );
-    }
-    return s?.name ? [String(s.name).trim()] : [];
-  });
-
-  const unique = [...new Set(list)].filter(Boolean);
-  return unique.filter(isTechnicalSkill);
 }
 
 export default function Skills() {
@@ -120,35 +97,8 @@ export default function Skills() {
         const parsedResume = await getParsedResume();
         if (!mounted) return;
 
-        const filteredSkills = normalizeSkills(
-          parsedResume?.skills,
-          parsedResume?.technologies
-        );
-
+        const filteredSkills = collectResumeSkills(parsedResume).filter(isTechnicalSkill);
         setSkills(filteredSkills);
-
-        // Sync filtered technical skills back to resume_data so database and downstream services stay clean
-        if (parsedResume && Array.isArray(parsedResume.skills)) {
-          const rawOriginal = parsedResume.skills;
-          const isDifferent =
-            filteredSkills.length !== rawOriginal.length ||
-            filteredSkills.some((s, idx) => s !== rawOriginal[idx]);
-
-          if (isDifferent) {
-            const { data: { user } } = await supabase.auth.getUser();
-            if (user) {
-              await supabase
-                .from("resume_data")
-                .update({
-                  parsed_json: {
-                    ...parsedResume,
-                    skills: filteredSkills,
-                  },
-                })
-                .eq("user_id", user.id);
-            }
-          }
-        }
       } catch (err) {
         console.error(err);
         if (mounted) setError(err.message || "Failed to load resume.");

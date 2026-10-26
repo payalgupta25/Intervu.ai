@@ -1,0 +1,11 @@
+{
+  "name": "intervu-local",
+  "private": true,
+  "scripts": {
+    "setup": "npm run setup:frontend && npm run setup:backend",
+    "setup:frontend": "npm --prefix frontend install",
+    "setup:backend": "python -m venv backend/.venv && backend\\.venv\\Scripts\\python.exe -m pip install -r backend/requirements.txt",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "cd backend && .venv\\Scripts\\python.exe -m uvicorn main:app --reload"
+  }
+}
