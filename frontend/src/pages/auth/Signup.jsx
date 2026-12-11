@@ -170,7 +170,7 @@ export default function Signup() {
                   autoFocus
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Payal Gupta"
+                  placeholder="Your Name"
                   className="w-full flex-1 border-0 border-b border-[#1B6B4A]/50 bg-transparent py-1.5 text-[#E8F5EE] placeholder-[#3F5C4C] outline-none transition-colors focus:border-[#33FF99] focus-visible:outline-none"
                   style={{ caretColor: "#33FF99" }}
                 />
