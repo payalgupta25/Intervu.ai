@@ -446,29 +446,40 @@ def extract_interview_questions(source: dict):
 
 
 def extract_from_sources(sources):
-    best = {
+    combined = {
         "technology": "",
-        "source": "",
+        "source": "multiple",
         "questions": []
     }
+    seen = set()
 
-    # Limit to maximum 2 sources to prevent API rate limits and long execution times
-    for source in sources[:2]:
+    # Tavily returns up to one preferred result for each query. Try all of
+    # those links and keep distinct questions; a single blocked page should not
+    # discard usable questions extracted from another source.
+    for source in sources[:3]:
         try:
             result = extract_interview_questions(source)
-            count = len(result["questions"])
+            questions = result.get("questions") or []
+            count = len(questions)
 
             print(f"{source['url']} -> {count} questions")
-
-            if count > len(best["questions"]):
-                best = result
-
-            if count >= 35:
-                return result
+            if not combined["technology"]:
+                combined["technology"] = result.get("technology") or source.get("title", "")
+            for question in questions:
+                key = (question.get("question") or "").strip().casefold()
+                if not key or key in seen:
+                    continue
+                seen.add(key)
+                combined["questions"].append({
+                    **question,
+                    "source_url": source.get("url"),
+                    "source_title": source.get("title"),
+                })
 
         except Exception as e:
             print("Source failed :", source["url"])
             print(e)
             continue
 
-    return best
+    print(f"Website source total: {len(combined['questions'])} unique questions")
+    return combined

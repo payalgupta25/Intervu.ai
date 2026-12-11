@@ -44,12 +44,16 @@ def _gemini_completion(messages: list[dict[str, str]], *, json_mode: bool) -> st
     config: dict[str, Any] = {"temperature": 0.2}
     if json_mode:
         config["response_mime_type"] = "application/json"
-    response = genai.Client(
+    # Keep the client strongly referenced for the whole request. Creating it
+    # inline can let google-genai/httpx close its transport while a request is
+    # still being sent, especially across concurrent worker threads.
+    with genai.Client(
         api_key=GEMINI_API_KEY,
         http_options=types.HttpOptions(timeout=60_000),
-    ).models.generate_content(
-        model=GEMINI_MODEL, contents=transcript, config=config
-    )
+    ) as client:
+        response = client.models.generate_content(
+            model=GEMINI_MODEL, contents=transcript, config=config
+        )
     if not response.text:
         raise RuntimeError("Gemini returned an empty response")
     return response.text
@@ -63,7 +67,20 @@ def _generate(messages: list[dict[str, str]], *, json_mode: bool) -> str:
                 return provider(messages, json_mode=json_mode)
             except Exception as exc:
                 if "429" in str(exc) and attempt == 0:
-                    time.sleep(1)
+                    # Don't immediately repeat a Groq request when it has
+                    # explicitly exhausted TPM; use the independent Gemini
+                    # fallback instead. If Groq is the only configured
+                    # provider, honor its advertised reset delay.
+                    if provider is _groq_completion and GEMINI_API_KEY:
+                        logger.warning("Groq rate limit reached; falling back to Gemini")
+                        break
+                    retry_after = getattr(getattr(exc, "response", None), "headers", {}).get("retry-after")
+                    delay_match = re.search(r"try again in\s+([0-9.]+)s", str(exc), re.IGNORECASE)
+                    try:
+                        delay = float(retry_after) if retry_after else float(delay_match.group(1)) if delay_match else 5.0
+                    except (TypeError, ValueError):
+                        delay = 5.0
+                    time.sleep(min(max(delay, 1.0), 60.0))
                     continue
                 logger.warning("%s failed: %s", provider.__name__, exc)
                 errors.append(str(exc))

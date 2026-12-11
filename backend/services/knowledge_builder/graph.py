@@ -54,8 +54,13 @@ def extract_sources_node(state: KnowledgeState):
         try:
             website_bank = extract_from_sources(sources)
         except Exception as exc:
-            print(f"[DEBUG 4 WARNING] Scraping failed, skipping: {exc}")
-    print(f"[DEBUG 4 SUCCESS] Website scraping finished in {perf_counter() - started:.2f}s.")
+            print(f"[DEBUG 4 WARNING] Website question extraction failed: {exc}")
+    website_question_count = len(website_bank.get("questions") or [])
+    print(
+        f"[DEBUG 4 {'SUCCESS' if website_question_count else 'WARNING'}] "
+        f"Extracted {website_question_count} website questions from "
+        f"{len(sources)} saved links in {perf_counter() - started:.2f}s."
+    )
     return {"website_bank": website_bank}
 
 
@@ -67,7 +72,11 @@ def merge_and_save_node(state: KnowledgeState):
     merged_bank = merge_question_banks(
         state.get("graph_bank", {}), state.get("website_bank", {})
     )
-    print("[DEBUG 5 SUCCESS] Merged.")
+    question_sources = {}
+    for question in merged_bank.get("questions", []):
+        source_name = question.get("source", "unknown")
+        question_sources[source_name] = question_sources.get(source_name, 0) + 1
+    print(f"[DEBUG 5 SUCCESS] Merged question counts: {question_sources}")
 
     row = {
         "skill_name": skill,

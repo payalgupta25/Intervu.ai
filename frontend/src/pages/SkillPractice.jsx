@@ -520,8 +520,8 @@ export default function SkillPractice() {
 
                   </div>
 
-                  <span className="font-mono text-[10px] text-slate-700">
-                    {item?.source || "generated"}
+                  <span className={`rounded-full border px-2 py-1 font-mono text-[9px] uppercase tracking-wider ${item?.source === "website" ? "border-sky-400/20 bg-sky-400/[.06] text-sky-300" : "border-emerald-400/20 bg-emerald-400/[.05] text-emerald-300"}`}>
+                    {item?.source === "website" ? "Web source" : item?.source === "graph" ? "Knowledge graph" : item?.source || "Generated"}
                   </span>
 
                 </div>
