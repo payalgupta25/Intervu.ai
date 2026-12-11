@@ -141,7 +141,7 @@ export default function Signup() {
             <span className="h-2.5 w-2.5 rounded-full bg-[#33FF99]/70" />
             <span className="ml-2 flex items-center gap-1.5 text-[#5C8A73] text-xs">
               <Terminal size={12} />
-              session — signup — 80x24
+              session — signup
             </span>
           </div>
 
