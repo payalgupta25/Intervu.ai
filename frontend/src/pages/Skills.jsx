@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Code2, ChevronRight, Terminal, Braces } from "lucide-react";
+import { ArrowLeft, Code2, ChevronRight, Terminal, Braces, Search } from "lucide-react";
 import { getParsedResume } from "../lib/resumeService";
 import { supabase } from "../lib/supabaseClient";
 
@@ -111,6 +111,7 @@ export default function Skills() {
   const [skills, setSkills] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -168,6 +169,10 @@ export default function Skills() {
       );
     };
 
+  const filteredSkills = skills.filter((skill) =>
+    skill.toLowerCase().includes(search.trim().toLowerCase())
+  );
+
   // ---------- Loading state ----------
   if (loading) {
     return (
@@ -222,10 +227,11 @@ export default function Skills() {
 
   // ---------- Main state ----------
   return (
-    <div className="min-h-screen bg-black text-white relative">
+    <div className="min-h-screen bg-[#070A08] text-white relative overflow-hidden">
       <div className="pointer-events-none fixed inset-0 [background-image:radial-gradient(#ffffff0a_1px,transparent_1px)] [background-size:24px_24px]" />
+      <div className="pointer-events-none absolute -right-40 top-0 h-[28rem] w-[28rem] rounded-full bg-emerald-400/[.06] blur-[120px]" />
 
-      <div className="relative px-6 md:px-10 py-14 max-w-6xl mx-auto">
+      <div className="relative px-6 md:px-10 py-12 md:py-16 max-w-6xl mx-auto">
         <button
           onClick={() => navigate(-1)}
           className="flex items-center gap-2 font-mono text-xs text-slate-500 hover:text-emerald-400 transition-colors mb-10"
@@ -234,69 +240,45 @@ export default function Skills() {
           cd ..
         </button>
 
-        {/* eyebrow pill */}
-        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/[0.06] px-3.5 py-1.5 mb-6">
-          <Code2 size={14} className="text-emerald-400" />
-          <span className="font-mono text-xs text-emerald-300 tracking-wide">
-            skills.json // {skills.length} entries
-          </span>
+        <div className="mb-10 flex flex-col gap-7 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/[.06] px-3.5 py-1.5">
+              <Code2 size={14} className="text-emerald-400" />
+              <span className="font-mono text-xs tracking-wide text-emerald-300">YOUR STUDY LIBRARY <span className="text-emerald-400/50">/</span> {skills.length} TOPICS</span>
+            </div>
+            <h1 className="text-4xl font-black leading-tight tracking-tight md:text-5xl">Build confidence in<br className="hidden sm:block" /> <span className="text-emerald-400">every skill.</span></h1>
+            <p className="mt-4 max-w-xl text-slate-400">Choose a topic to practice interview questions or explore its concept map.</p>
+          </div>
+          <label className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-[#0a0d0b] px-4 py-3 text-slate-400 transition focus-within:border-emerald-400/40 sm:max-w-xs">
+            <Search size={17} className="shrink-0 text-emerald-400/70" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a skill" className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-600" />
+          </label>
         </div>
 
-        <h1 className="text-4xl md:text-5xl font-black tracking-tight leading-tight">
-          Skill <span className="text-emerald-400">Knowledge Base</span>
-        </h1>
-        <p className="text-slate-400 mt-3 mb-12 max-w-xl">
-          Select a skill to generate its interview knowledge base.
-        </p>
-
-        {/* grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {skills.map((skill) => (
-            <button
-              key={skill}
-              onClick={() =>
-                navigate(`/practice/skills/${encodeURIComponent(skill)}`)
-              }
-              className="group text-left rounded-xl border border-white/10 bg-[#0a0a0a] p-6 transition-all duration-200 hover:border-emerald-400/40 hover:-translate-y-1 flex flex-col"
-            >
-              <div className="flex items-start justify-between mb-8">
-                <div className="h-11 w-11 rounded-lg bg-emerald-400/10 border border-emerald-400/20 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <Code2 size={20} className="text-emerald-400" />
+        {filteredSkills.length ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredSkills.map((skill, index) => (
+              <article key={skill} className="group relative overflow-hidden rounded-2xl border border-white/[.09] bg-[#0a0d0b] p-5 transition duration-200 hover:-translate-y-1 hover:border-emerald-400/35 hover:bg-[#0c110e]">
+                <div className="pointer-events-none absolute -right-8 -top-10 text-emerald-400/[.035] transition-transform duration-300 group-hover:scale-110"><Code2 size={150} strokeWidth={1} /></div>
+                <div className="relative mb-8 flex items-center justify-between">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-400/[.08] text-emerald-400"><Code2 size={20} /></div>
+                  <span className="font-mono text-[10px] tracking-widest text-slate-600">{String(index + 1).padStart(2, "0")}</span>
                 </div>
-              </div>
-
-              <h2 className="text-lg font-semibold">{skill}</h2>
-              <p className="mt-2 text-sm text-slate-400 flex-1">
-                Practice interview questions
-              </p>
-<div className="flex justify-between items-center mt-6">
-
-  <span className="inline-flex items-center gap-1 font-medium text-emerald-400 text-sm">
-    Start Practice
-    <ChevronRight 
-      size={16} 
-      className="transition-transform group-hover:translate-x-1" 
-    />
-  </span>
-
-  <span
-    onClick={(e) => {
-      e.stopPropagation();
-      handleGraph(skill);
-    }}
-    className="p-2 rounded-lg  border border-white/10 hover:border-emerald-400/40 hover:bg-emerald-400/10 transition cursor-pointer"
-    title="Open Knowledge Graph"
-  >
-    <Braces
-      size={18}
-      className="text-emerald-400 hover:text-emerald-400"
-    />
-  </span>
-
-</div>
-            </button>
-          ))}
-        </div>
+                <h2 className="relative min-h-14 text-xl font-semibold text-slate-100">{skill}</h2>
+                <div className="relative mt-5 flex gap-2 border-t border-white/[.07] pt-4">
+                  <button onClick={() => navigate(`/practice/skills/${encodeURIComponent(skill)}`)} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-400 px-3 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-300">Practice <ChevronRight size={16} /></button>
+                  <button onClick={() => handleGraph(skill)} aria-label={`Explore ${skill} concept map`} title="Explore concept map" className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:border-emerald-400/30 hover:bg-emerald-400/[.06] hover:text-emerald-300"><Braces size={17} /><span className="hidden xl:inline">Map</span></button>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-white/10 bg-white/[.02] px-6 py-16 text-center">
+            <Search size={22} className="mx-auto mb-3 text-slate-500" />
+            <p className="text-slate-300">No skills match “{search}”.</p>
+            <button onClick={() => setSearch("")} className="mt-3 text-sm text-emerald-400 hover:text-emerald-300">Clear search</button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -17,19 +17,6 @@ const ICONS = {
   other: User,
 };
 
-// File-extension tag shown top-right of each card — mirrors the "resume.js / repo.py" motif
-const FILE_EXT = {
-  skills: "skills.json",
-  projects: "projects.py",
-  experience: "experience.md",
-  education: "education.sql",
-  achievements: "wins.log",
-  certifications: "certs.yml",
-  other: "section.txt",
-};
-
-
-
 export default function Categories() {
   const navigate = useNavigate();
 
@@ -181,9 +168,6 @@ export default function Categories() {
           {categories.map((category) => {
             const key = category.key;
             const Icon = ICONS[category.category_type] || User;
-            const count = category.count || 1;
-            const ext = category.ext || FILE_EXT[category.category_type] || "section.txt";
-
             return (
               <button
                 key={key}
@@ -199,26 +183,17 @@ export default function Categories() {
                     navigate(`/practice/section/${encodeURIComponent(key)}`);
                   }
                 }}
-                className="group text-left rounded-xl border border-white/10 bg-[#0a0a0a] p-6 transition-all duration-200 hover:border-emerald-400/40 hover:-translate-y-1 flex flex-col"
+                className="group relative flex min-h-40 items-center gap-5 overflow-hidden rounded-xl border border-white/10 bg-[#0a0a0a] p-6 text-left transition-all duration-200 hover:-translate-y-1 hover:border-emerald-400/40 hover:bg-[#0c110e] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
               >
-                <div className="flex items-start justify-between mb-8">
-                  <div className="h-11 w-11 rounded-lg bg-emerald-400/10 border border-emerald-400/20 flex items-center justify-center">
-                    <Icon size={20} className="text-emerald-400" />
-                  </div>
-                  <span className="font-mono text-xs text-slate-600">{ext}</span>
+                <div className="pointer-events-none absolute -right-8 -bottom-10 text-emerald-400/[.04] transition-transform duration-300 group-hover:scale-110">
+                  <Icon size={150} strokeWidth={1} />
                 </div>
-
-                <h2 className="text-lg font-semibold capitalize">{category.title || key}</h2>
-                <p className="mt-2 text-sm text-slate-400 flex-1">
-                  {count} item{count !== 1 ? "s" : ""} ready for practice questions.
-                </p>
-
-                <span className="mt-6 inline-flex items-center gap-1 font-medium text-emerald-400 text-sm">
-                  Start Practice
-                  <ChevronRight
-                    size={16}
-                    className="transition-transform group-hover:translate-x-1"
-                  />
+                <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-400/[.08] text-emerald-400 transition-colors group-hover:bg-emerald-400/[.14]">
+                  <Icon size={22} />
+                </div>
+                <h2 className="relative flex-1 text-xl font-semibold capitalize text-slate-100">{category.title || key}</h2>
+                <span aria-hidden="true" className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-slate-500 transition-all group-hover:translate-x-1 group-hover:border-emerald-400/30 group-hover:text-emerald-400">
+                  <ChevronRight size={18} />
                 </span>
               </button>
             );

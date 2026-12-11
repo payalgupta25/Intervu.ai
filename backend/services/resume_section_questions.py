@@ -53,19 +53,25 @@ EXCLUDED_PATTERNS = [
     r"^social[s]?$",
     r"^links?$",
     r"^address$",
+    r"^education(al)?$",
+    r"^academic\s+(background|history|qualifications?)$",
+    r"^degrees?$",
+    r"^qualifications?$",
 ]
 
 
 def is_excluded_section(name: str) -> bool:
     """Checks if a section name matches the blacklist of non-interviewable sections."""
     clean = re.sub(r"[\W_]+", " ", str(name).strip().lower()).strip()
-    return any(re.search(pat, clean) for pat in EXCLUDED_PATTERNS)
+    if any(re.search(pat, clean) for pat in EXCLUDED_PATTERNS):
+        return True
+    return bool(re.search(r"\b(summary|objective|education|degree|qualification|contact|personal details|hobbies|interests|references|declaration)\b", clean))
 
 
 def is_skills_heading(name: str) -> bool:
     """Checks if a heading represents technical skills or technologies."""
-    clean = str(name).strip().lower()
-    return bool(re.search(r"skill|technolog|competenc", clean))
+    clean = re.sub(r"[^a-z0-9]+", " ", str(name).strip().lower())
+    return bool(re.search(r"\b(skill|skills|technology|technologies|tech|competenc\w*|tools?|toolkit|stack|stacks|programming languages|languages)\b", clean))
 
 
 def canonicalize_section_key(name: str) -> str:
@@ -106,21 +112,16 @@ def _section_type(name: str) -> tuple[str, str, str]:
         return "projects", "FolderGit2", "projects.py"
     if any(w in clean for w in ["education", "academic", "qualification", "degree"]):
         return "education", "GraduationCap", "education.sql"
-    if any(w in clean for w in ["certif", "license", "course", "training", "credential"]):
-        return "certifications", "Star", "certs.yml"
-    if any(w in clean for w in ["achieve", "award", "honor", "accomplish", "hackathon", "publication", "patent"]):
-        return "achievements", "Award", "wins.log"
+    if any(w in clean for w in ["certif", "license", "course", "training", "credential", "achieve", "award", "honor", "accomplish", "hackathon", "publication", "patent"]):
+        return "highlights", "Award", "highlights"
     return "other", "Terminal", "section.txt"
 
 
 def get_smart_categories(parsed_json: dict) -> list[dict]:
     """Dynamically categorizes resume sections for interview practice.
 
-    Guarantees:
-    - Summary and non-interview sections are excluded.
-    - Skills is presented as a single consolidated category.
-    - Experience, Projects, Education, Certifications, Achievements and custom sections
-      are discovered and cleanly formatted with accurate item counts.
+    Groups resume headings by interview topic, consolidates aliases, and skips
+    administrative or low-value sections such as education and summaries.
     """
     if not parsed_json or not isinstance(parsed_json, dict):
         return []
@@ -155,12 +156,10 @@ def get_smart_categories(parsed_json: dict) -> list[dict]:
             "route": "/practice/skills",
         })
     seen_types = set()
+    grouped_sections: dict[str, list[tuple[str, Any]]] = {}
     normalized_aliases = {
         "experience": ("experience", "work experience"),
         "projects": ("projects", "projects"),
-        "education": ("education", "education"),
-        "certifications": ("certifications", "certifications"),
-        "achievements": ("achievements", "achievements"),
     }
 
     # 2. Iterate through sections in parsed_json
@@ -169,9 +168,28 @@ def get_smart_categories(parsed_json: dict) -> list[dict]:
             if not _has_content(value) or is_excluded_section(raw_key):
                 continue
             if is_skills_heading(raw_key):
+                if _has_content(value):
+                    if not skills_list:
+                        skills_list = value if isinstance(value, list) else [value]
+                    elif isinstance(value, list):
+                        skills_list = list(skills_list) + value
                 continue
 
             cat_type, icon, ext = _section_type(raw_key)
+            if cat_type == "education":
+                continue
+            if cat_type in {"experience", "projects", "highlights"}:
+                grouped_sections.setdefault(cat_type, []).append((str(raw_key), value))
+                seen_types.add(cat_type)
+                continue
+            # Keep genuinely useful custom sections, while filtering personal
+            # and administrative headings above.
+            if cat_type == "other":
+                normalized_name = re.sub(r"[^a-z0-9]+", " ", str(raw_key).lower()).strip()
+                if len(normalized_name.split()) > 6:
+                    continue
+                grouped_sections.setdefault(f"custom:{canonicalize_section_key(raw_key)}", []).append((str(raw_key), value))
+                continue
             seen_types.add(cat_type)
 
             # Determine accurate item count
@@ -203,13 +221,36 @@ def get_smart_categories(parsed_json: dict) -> list[dict]:
                 "route": f"/practice/section/{raw_key}",
             })
 
+    # Emit one card per canonical topic even when resumes use multiple headings.
+    for cat_type, entries in grouped_sections.items():
+        category_type = cat_type.split(":", 1)[0]
+        if category_type == "experience":
+            title, icon = "Experience", "Briefcase"
+            key = title
+        elif category_type == "projects":
+            title, icon = "Projects", "FolderGit2"
+            key = title
+        elif category_type == "highlights":
+            title, icon = "Achievements & Certifications", "Award"
+            key = title
+        else:
+            title, icon = entries[0][0].strip(), "Terminal"
+            key = entries[0][0]
+        categories.append({"key": key, "title": title, "category_type": category_type, "count": sum(len(v) if isinstance(v, (list, dict)) else 1 for _, v in entries), "icon": icon, "ext": "section.txt", "route": f"/practice/section/{key}"})
+
     # 3. Fallback: Include normalized categories if absent from sections
     for norm_key, (cat_type, title) in normalized_aliases.items():
         items = normalized.get(norm_key)
         if cat_type in seen_types or not _has_content(items):
             continue
-        icon, ext = {"experience": ("Briefcase", "experience.md"), "projects": ("FolderGit2", "projects.py"), "education": ("GraduationCap", "education.sql"), "certifications": ("Star", "certs.yml"), "achievements": ("Award", "wins.log")}[cat_type]
+        icon, ext = {"experience": ("Briefcase", "experience.md"), "projects": ("FolderGit2", "projects.py"), "highlights": ("Award", "highlights")}[cat_type]
         categories.append({"key": title, "title": title, "category_type": cat_type, "count": len(items) if isinstance(items, list) else 1, "icon": icon, "ext": ext, "route": f"/practice/section/{title}"})
+
+    if "highlights" not in seen_types:
+        highlight_items = [normalized.get(name) for name in ("achievements", "certifications") if _has_content(normalized.get(name))]
+        if highlight_items:
+            count = sum(len(items) if isinstance(items, (list, dict)) else 1 for items in highlight_items)
+            categories.append({"key": "Achievements & Certifications", "title": "Achievements & Certifications", "category_type": "highlights", "count": count, "icon": "Award", "ext": "highlights", "route": "/practice/section/Achievements%20%26%20Certifications"})
 
     return categories
 
@@ -227,6 +268,24 @@ def resolve_section_content(parsed_json: dict, resume_text: str, section_name: s
         normalized = {}
     wanted = str(section_name).strip()
     wanted_lower = wanted.lower()
+
+    # Canonical cards can represent several separate resume headings. Include
+    # all matching sections in one question context instead of dropping aliases.
+    target_type = _section_type(wanted)[0]
+    if target_type in {"experience", "projects", "highlights"}:
+        matches = [(k, v) for k, v in sections.items() if _section_type(k)[0] == target_type and _has_content(v)]
+        parts = [f"{heading}:\n{_format_content_payload(heading, value, normalized)}" for heading, value in matches]
+        norm_keys = {
+            "experience": ("experience",),
+            "projects": ("projects",),
+            "highlights": ("achievements", "certifications"),
+        }[target_type]
+        if not matches:
+            for norm_key in norm_keys:
+                if _has_content(normalized.get(norm_key)):
+                    parts.append(f"{norm_key.title()}:\n{_format_content_payload(norm_key.title(), None, normalized, force_norm_key=norm_key)}")
+        if parts:
+            return wanted, "\n\n".join(parts)
 
     # 1. Direct casefold match in sections
     for k, v in sections.items():
