@@ -14,6 +14,7 @@ from services.knowledge_builder.practice_skill import (
     practice_skill,
     practice_skill_events,
 )
+from services.knowledge_builder.knowledge_graph_cache import get_or_create_knowledge_graph
 from services.resume_section_questions import (
     get_or_generate_section_questions,
     get_smart_categories,
@@ -83,40 +84,19 @@ async def get_categories_endpoint(user_id: str):
 
 @router.get("/knowledge-graph/{skill}")
 async def get_knowledge_graph(skill: str):
-    """Retrieves the pre-generated or cached knowledge graph for a skill."""
+    """Retrieves a cached graph or creates and stores it without making questions."""
     skill_key = skill.strip().lower()
 
     try:
-        result = (
-            supabase
-            .table("skill_knowledge")
-            .select("skill_name, knowledge_graph")
-            .eq("skill_name", skill_key)
-            .limit(1)
-            .execute()
-        )
-
-        if not result.data:
-            raise HTTPException(
-                status_code=404,
-                detail=f"No knowledge graph found for '{skill_key}'"
-            )
-
-        row = result.data[0]
-
         return {
-            "skill_name": row["skill_name"],
-            "knowledge_graph": row["knowledge_graph"]
+            "skill_name": skill_key,
+            "knowledge_graph": get_or_create_knowledge_graph(skill_key),
         }
-
-    except HTTPException:
-        raise
-
-    except Exception as e:
-        logger.exception("Knowledge graph retrieval failed")
+    except Exception as exc:
+        logger.exception("Knowledge graph retrieval or generation failed")
         raise HTTPException(
             status_code=500,
-            detail="Failed to retrieve knowledge graph"
+            detail=f"Failed to build knowledge graph for '{skill_key}': {exc}"
         )
 
 

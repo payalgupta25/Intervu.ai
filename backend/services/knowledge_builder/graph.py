@@ -4,10 +4,10 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from config import supabase
-from services.knowledge_builder.concept_graph import build_concept_graph
 from services.knowledge_builder.graph_ques import generate_questions
 from services.knowledge_builder.interview_ques import extract_from_sources
 from services.knowledge_builder.interview_sources import discover_interview_sources
+from services.knowledge_builder.knowledge_graph_cache import get_or_create_knowledge_graph
 from services.knowledge_builder.merge_questions import merge_question_banks
 
 
@@ -23,7 +23,7 @@ class KnowledgeState(TypedDict, total=False):
 def build_graph_node(state: KnowledgeState):
     started = perf_counter()
     print("[DEBUG 2] Calling build_concept_graph...")
-    graph = build_concept_graph(state["skill"])
+    graph = get_or_create_knowledge_graph(state["skill"])
     print(f"[DEBUG 2 SUCCESS] Graph generated in {perf_counter() - started:.2f}s.")
     return {"graph": graph}
 

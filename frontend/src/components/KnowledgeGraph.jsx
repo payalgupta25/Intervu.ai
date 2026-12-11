@@ -260,21 +260,15 @@ export default function KnowledgeGraph() {
         );
 
 
+        const result = await response.json().catch(() => ({}));
         if (!response.ok) {
           throw new Error(
-            "Failed to load knowledge graph"
+            result.detail || result.error || `Knowledge graph request failed (${response.status})`
           );
         }
-
-
-        const result =
-          await response.json();
-
-
-        console.log(
-          "Knowledge graph JSON:",
-          result
-        );
+        if (!result.knowledge_graph) {
+          throw new Error("The backend returned no knowledge graph for this skill.");
+        }
 
 
         setGraphData(
