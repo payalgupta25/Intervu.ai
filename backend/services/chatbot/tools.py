@@ -34,5 +34,6 @@ def search_user_repositories(user_id: str, query: str) -> str:
 
 def search_intervu_help(query: str) -> str:
     """Find relevant product guidance from Intervu.ai's reference material."""
-    result = retrieve_product_knowledge(query)
+    # Two best-matching passages are enough for the agent and keep MCP results readable.
+    result = retrieve_product_knowledge(query, limit=2)
     return result or "The product reference does not contain a relevant answer."
