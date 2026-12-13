@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import ChatSidebar from "./ChatSidebar";
 import ChatMessages from "./ChatMessages";
 import ChatInput from "./ChatInput";
+import { Menu } from "lucide-react";
 import { getChats, getMessages, createChat, streamMessage, deleteChat } from "../../lib/chatService";
 
 export default function ChatLayout() {
@@ -12,6 +13,7 @@ export default function ChatLayout() {
   const [selectedChat, setSelectedChat] = useState(null);
   const [messages, setMessages] = useState([]);
   const [sending, setSending] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const controllerRef = useRef(null);
 
   useEffect(() => {
@@ -139,16 +141,26 @@ export default function ChatLayout() {
   }
 
   return (
-    <div className="flex h-screen bg-slate-950">
+    <div className="flex h-[100dvh] min-h-0 w-full overflow-hidden bg-slate-950">
       <ChatSidebar
         chats={chats}
         selectedChat={selectedChat}
         setSelectedChat={setSelectedChat}
         onNewChat={handleNewChat}
         onDeleteChat={handleDeleteChat}
+        mobileOpen={mobileSidebarOpen}
+        onClose={() => setMobileSidebarOpen(false)}
+        onSelectChat={(chat) => { setSelectedChat(chat); setMobileSidebarOpen(false); }}
+        onNewChatAndClose={async () => { await handleNewChat(); setMobileSidebarOpen(false); }}
       />
 
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex shrink-0 items-center gap-3 border-b border-emerald-400/10 bg-[#05080a] px-3 py-2 md:hidden">
+          <button type="button" onClick={() => setMobileSidebarOpen(true)} aria-label="Open chat history" className="rounded-lg p-2 text-emerald-300 hover:bg-white/5">
+            <Menu size={20} />
+          </button>
+          <span className="truncate font-mono text-xs uppercase tracking-widest text-emerald-300/70">Intervu AI</span>
+        </header>
         <ChatMessages messages={messages} onRetry={handleSend} />
         <ChatInput onSend={handleSend} onCancel={() => controllerRef.current?.abort()} disabled={sending} />
       </div>

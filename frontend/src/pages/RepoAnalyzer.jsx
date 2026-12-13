@@ -161,14 +161,14 @@ const RepoAnalyzer = () => {
         }}
       ></div>
 
-      <div className="relative z-10 p-8 pt-20 max-w-5xl mx-auto">
+      <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pb-8 pt-16 sm:p-8 sm:pt-20">
         
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#00ff99]/20 bg-[#00ff99]/5 text-[#00ff99] text-xs font-mono mb-8 backdrop-blur-sm">
           <span className="w-1.5 h-1.5 rounded-full bg-[#00ff99] animate-pulse"></span>
           AI-powered codebase analysis
         </div>
 
-        <h1 className="text-5xl font-extrabold mb-4 tracking-tight">
+        <h1 className="mb-4 text-4xl font-extrabold tracking-tight sm:text-5xl">
           Repo <span className="text-[#00ff99]">Practice</span>
         </h1>
         <p className="text-gray-400 text-lg max-w-2xl mb-12">
@@ -189,7 +189,7 @@ const RepoAnalyzer = () => {
           </div>
 
           <div className="p-6">
-            <form onSubmit={handleAnalyze} className="relative mb-8 group">
+            <form onSubmit={handleAnalyze} className="group relative mb-8 flex flex-col gap-3 sm:block">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                 <span className="text-[#00ff99] font-mono font-bold text-lg">{'>_'}</span>
               </div>
@@ -198,14 +198,14 @@ const RepoAnalyzer = () => {
                 value={repoUrl}
                 onChange={(e) => setRepoUrl(e.target.value)}
                 placeholder="https://github.com/username/repository"
-                className="w-full bg-[#111518] border border-[#1f2937] text-gray-200 text-sm rounded-xl pl-12 pr-40 py-4 focus:outline-none focus:border-[#00ff99]/50 focus:ring-1 focus:ring-[#00ff99]/50 transition-all duration-300 font-mono"
+                className="w-full min-w-0 rounded-xl border border-[#1f2937] bg-[#111518] py-3 pl-12 pr-3 font-mono text-sm text-gray-200 transition-all duration-300 focus:border-[#00ff99]/50 focus:outline-none focus:ring-1 focus:ring-[#00ff99]/50 sm:py-4 sm:pr-40"
                 disabled={isAnalyzing}
               />
-              <div className="absolute inset-y-1 right-1 flex items-center">
+              <div className="flex justify-end sm:absolute sm:inset-y-1 sm:right-1 sm:items-center">
                 <button
                   type="submit"
                   disabled={isAnalyzing}
-                  className="bg-transparent text-[#00ff99] border border-[#00ff99]/30 hover:bg-[#00ff99]/10 px-6 py-2.5 rounded-lg font-mono text-sm transition-all duration-200 disabled:opacity-50 flex items-center gap-2"
+                  className="flex items-center gap-2 rounded-lg border border-[#00ff99]/30 bg-transparent px-4 py-2.5 font-mono text-sm text-[#00ff99] transition-all duration-200 hover:bg-[#00ff99]/10 disabled:opacity-50 sm:px-6"
                 >
                   {isAnalyzing ? (
                     <><span className="animate-spin text-lg">⏳</span> Running...</>

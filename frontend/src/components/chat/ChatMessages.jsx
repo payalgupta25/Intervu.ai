@@ -13,7 +13,7 @@ export default function ChatMessages({ messages, onRetry }) {
     <div className="relative flex-1 overflow-y-auto bg-[#05080a]">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(52,211,153,0.8)_1px,transparent_1px)] bg-[length:24px_24px] opacity-[0.035]" />
 
-      <div className="relative z-10 mx-auto max-w-3xl p-6">
+      <div className="relative z-10 mx-auto w-full max-w-3xl p-3 sm:p-6">
         {messages.length === 0 ? (
           <div className="flex h-[60vh] flex-col items-center justify-center gap-4 text-center">
             <div className="relative flex h-14 w-14 items-center justify-center">

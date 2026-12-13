@@ -871,13 +871,13 @@ export default function ProInterview() {
               )}
             </div>
           )} */}
-        <main className="flex-1 flex flex-row max-h-screen min-w-screen w-full mx-auto p-4 sm:p-8 overflow-y-auto gap-6">
+        <main className="mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-3 sm:gap-6 sm:p-6 lg:flex-row lg:p-8">
           {/* Previous Evaluation Feedback (If an answer was evaluated right before) */}
 
           {/* ========================================================= */}
           {/* AI INTERVIEWER VOICE STAGE (Question in Voice Form)        */}
           {/* ========================================================= */}
-          <div className="bg-[#0a0f0c] border border-emerald-500/20 flex-1 rounded-3xl p-6 sm:p-8 mb-6 shadow-xl relative overflow-hidden">
+          <div className="relative mb-4 min-w-0 flex-1 overflow-hidden rounded-2xl border border-emerald-500/20 bg-[#0a0f0c] p-4 shadow-xl sm:mb-6 sm:rounded-3xl sm:p-6 lg:p-8">
             {/* Top Question Tag & Header */}
             <div className="flex items-center justify-between gap-4 mb-6">
               <div className="flex items-center gap-2">

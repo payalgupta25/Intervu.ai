@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import "./Chattheme.css";
 
 export default function ChatSidebar({
@@ -7,17 +7,27 @@ export default function ChatSidebar({
   setSelectedChat,
   onNewChat,
   onDeleteChat,
+  mobileOpen = false,
+  onClose,
+  onSelectChat,
+  onNewChatAndClose,
 }) {
   return (
-    <div className="relative flex h-full w-72 flex-col overflow-hidden border-r border-emerald-400/10 bg-[#060a09]">
+    <>
+    {mobileOpen && <button type="button" aria-label="Close chat history" onClick={onClose} className="fixed inset-0 z-30 bg-black/60 md:hidden" />}
+    <div className={`fixed inset-y-0 left-0 z-40 flex h-[100dvh] w-[min(18rem,85vw)] flex-col overflow-hidden border-r border-emerald-400/10 bg-[#060a09] transition-transform duration-200 md:relative md:z-auto md:h-full md:w-72 md:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}>
       {/* ambient glow */}
       <div className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-emerald-400/10 blur-[80px]" />
       {/* faint scanline texture */}
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(transparent_95%,rgba(52,211,153,0.5)_100%)] bg-[length:100%_3px] opacity-[0.04]" />
 
-      <div className="relative z-10 flex h-full flex-col p-4">
+      <div className="relative z-10 flex min-h-0 h-full flex-col p-3 sm:p-4">
+        <div className="mb-3 flex items-center justify-between md:hidden">
+          <span className="font-mono text-xs uppercase tracking-widest text-emerald-400/70">Chat history</span>
+          <button type="button" onClick={onClose} aria-label="Close chat history" className="rounded-lg p-2 text-slate-400 hover:bg-white/5"><X size={18} /></button>
+        </div>
         <button
-          onClick={onNewChat}
+          onClick={onNewChatAndClose || onNewChat}
           className="group relative mb-6 w-full overflow-hidden rounded-xl border border-emerald-400/30 bg-emerald-400/5 px-4 py-3 text-sm font-medium text-emerald-300 transition-all hover:border-emerald-400/60 hover:bg-emerald-400/10 hover:shadow-[0_0_20px_rgba(52,211,153,0.15)]"
         >
           <span className="relative z-10 flex items-center justify-center gap-2">
@@ -45,7 +55,7 @@ export default function ChatSidebar({
               // key belongs on the outermost element in the map, not on children
               <div
                 key={chat.id}
-                onClick={() => setSelectedChat(chat)}
+                onClick={() => (onSelectChat || setSelectedChat)(chat)}
                 className={`chat-fade-in group relative flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-all ${
                   isActive
                     ? "bg-emerald-400/10 text-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.08)]"
@@ -81,5 +91,6 @@ export default function ChatSidebar({
         </div>
       </div>
     </div>
+    </>
   );
 }

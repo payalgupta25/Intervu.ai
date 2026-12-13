@@ -104,21 +104,21 @@ function VoiceChat() {
 
     return (
 
-        <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-black flex flex-col items-center justify-center px-6">
+        <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-black px-4 py-8 sm:px-6">
 
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#312e81_0%,transparent_50%)] opacity-40" />
 
             <div className="relative z-10 flex flex-col items-center w-full">
 
-                <h1 className="text-6xl font-bold text-white tracking-tight">
+                <h1 className="text-center text-4xl font-bold tracking-tight text-white sm:text-6xl">
                     Intervu Voice
                 </h1>
 
-                <p className="text-slate-400 mt-3 text-lg">
+                <p className="mt-3 text-center text-base text-slate-400 sm:text-lg">
                     Speak naturally. AI will handle the rest.
                 </p>
 
-                <div className="relative mt-20">
+                <div className="relative mt-12 sm:mt-20">
 
                     {recording && (
 
@@ -202,7 +202,7 @@ function VoiceChat() {
 
                 </div>
 
-                <div className="mt-16 w-full max-w-4xl">
+                <div className="mt-10 w-full max-w-4xl sm:mt-16">
 
                     <div className="flex items-center gap-3 bg-slate-900 border border-slate-700 rounded-2xl p-3 shadow-xl">
 

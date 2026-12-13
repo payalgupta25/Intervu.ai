@@ -257,7 +257,7 @@ export default function SkillPractice() {
       return <QuestionGenerationGraph progress={graphProgress} skill={skill} />;
     }
     return (
-      <div className="h-screen overflow-hidden bg-[#050505] flex items-center justify-center text-white">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-[#050505] px-4 py-8 text-white">
         <div className="flex flex-col items-center gap-5">
           <div className="relative h-9 w-9">
             <div className="absolute inset-0 rounded-full border border-white/10" />
@@ -278,7 +278,7 @@ export default function SkillPractice() {
 
   if (error) {
     return (
-      <div className="h-screen overflow-hidden bg-[#050505] flex flex-col items-center justify-center gap-5">
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-5 px-4 py-8">
         <p className="max-w-md text-center text-sm text-red-400">
           {error}
         </p>
@@ -300,7 +300,7 @@ export default function SkillPractice() {
 
   if (questions.length === 0) {
     return (
-      <div className="h-screen overflow-hidden bg-[#050505] flex items-center justify-center text-slate-500">
+      <div className="flex min-h-[100dvh] items-center justify-center px-4 py-8 text-slate-500">
         No questions available for this skill yet.
       </div>
     );
@@ -311,7 +311,7 @@ export default function SkillPractice() {
   // --------------------------------------------------
 
   return (
-    <div className="h-screen overflow-hidden bg-[#050505] text-white">
+    <div className="h-[100dvh] overflow-hidden bg-[#050505] text-white">
 
       {/* ============================================== */}
       {/* BACKGROUND GRID                                */}
@@ -347,7 +347,7 @@ export default function SkillPractice() {
       {/* PAGE CONTAINER                                 */}
       {/* ============================================== */}
 
-      <div className="relative mx-auto flex h-full w-full max-w-[1500px] flex-col px-4 py-4 sm:px-6 lg:px-8">
+      <div className="relative mx-auto flex h-full min-h-0 w-full max-w-[1500px] flex-col px-3 py-3 sm:px-6 sm:py-4 lg:px-8">
 
         {/* ============================================ */}
         {/* TOP NAV                                      */}
@@ -411,6 +411,8 @@ export default function SkillPractice() {
           className="
             min-h-0
             flex-1
+            flex
+            flex-col
             overflow-hidden
             rounded-[22px]
             border
@@ -481,7 +483,7 @@ export default function SkillPractice() {
           {/* MAIN CONTENT GRID                          */}
           {/* ========================================== */}
 
-          <div className="grid h-[calc(100%-50px)] min-h-0 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]">
 
             {/* ======================================== */}
             {/* LEFT QUESTION AREA                       */}
@@ -491,7 +493,7 @@ export default function SkillPractice() {
 
               {/* QUESTION CONTENT */}
 
-              <div className="min-h-0 flex-1 overflow-y-auto px-7 py-8 md:px-10 md:py-10 lg:px-14 lg:py-12">
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-7 sm:py-8 md:px-10 md:py-10 lg:px-14 lg:py-12">
 
                 {/* top metadata */}
 
@@ -945,9 +947,9 @@ function QuestionGenerationGraph({ progress, skill }) {
   );
 
   return (
-    <div className="h-screen overflow-hidden bg-[#050505] text-white flex items-center justify-center px-5">
+    <div className="flex min-h-[100dvh] items-center justify-center overflow-x-auto bg-[#050505] px-3 py-8 text-white sm:px-5">
       <div className="w-full max-w-6xl">
-        <div className="mb-10 text-center">
+        <div className="mb-6 text-center sm:mb-10">
           <div className="mx-auto mb-4 h-9 w-9 rounded-full border border-emerald-400/30 bg-emerald-400/10 flex items-center justify-center">
             <span className="h-2 w-2 rounded-full bg-emerald-300 animate-pulse" />
           </div>
@@ -956,7 +958,7 @@ function QuestionGenerationGraph({ progress, skill }) {
           {/* <p className="mt-2 text-sm text-slate-500">Parallel research branches join before the question bank is saved.</p> */}
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-white/[0.015] p-5 md:p-8">
+        <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-white/[0.015] p-3 sm:p-5 md:p-8">
           <div className="mx-auto flex w-max items-center gap-3">
             <div className="flex min-w-[88px] flex-col items-center justify-center rounded-full border border-white/15 bg-white/[0.04] px-5 py-5 text-center">
               <span className="font-mono text-[10px] tracking-[0.15em] text-slate-400">START</span>

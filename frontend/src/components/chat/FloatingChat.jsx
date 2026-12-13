@@ -114,7 +114,7 @@ export default function FloatingChat() {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="group fixed bottom-6 right-6 z-50 flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-emerald-600/60 bg-[#080B09] text-emerald-400 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08),inset_0_-2px_4px_rgba(0,0,0,0.4),0_10px_20px_-4px_rgba(6,78,59,0.6)] hover:shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),inset_0_-2px_4px_rgba(0,0,0,0.45),0_16px_32px_-6px_rgba(16,185,129,0.5)] hover:-translate-y-0.5 hover:border-emerald-400/70 active:translate-y-0 active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] transition-all duration-200"
+        className="group fixed bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-emerald-600/60 bg-[#080B09] text-emerald-400 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08),inset_0_-2px_4px_rgba(0,0,0,0.4),0_10px_20px_-4px_rgba(6,78,59,0.6)] transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400/70 hover:shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),inset_0_-2px_4px_rgba(0,0,0,0.45),0_16px_32px_-6px_rgba(16,185,129,0.5)] active:translate-y-0 active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] sm:bottom-6 sm:right-6 sm:h-16 sm:w-16"
       >
         <span className="absolute inset-0 rounded-2xl bg-emerald-400/20 animate-ping [animation-duration:2.5s]" />
         <Terminal
@@ -127,11 +127,15 @@ export default function FloatingChat() {
 
   return (
     <div
-      className={`fixed bottom-6 right-6 z-50 flex h-[650px] w-[420px] max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-2xl border border-emerald-500/20 bg-[#080B09]/95 backdrop-blur-xl shadow-[0_25px_70px_-15px_rgba(0,0,0,0.7)] transition-all duration-250 ease-out ${
+      className={`fixed bottom-3 right-3 z-50 flex min-h-0 flex-col overflow-hidden rounded-2xl border border-emerald-500/20 bg-[#080B09]/95 backdrop-blur-xl shadow-[0_25px_70px_-15px_rgba(0,0,0,0.7)] transition-all duration-250 ease-out sm:bottom-6 sm:right-6 ${
         mounted
           ? "opacity-100 scale-100 translate-y-0"
           : "opacity-0 scale-95 translate-y-2"
       }`}
+      style={{
+        height: "min(650px, calc(100dvh - 1.5rem))",
+        width: "min(420px, calc(100vw - 1.5rem))",
+      }}
     >
       {/* Header */}
       <div className="relative flex items-center justify-between border-b border-emerald-500/10 bg-white/[0.02] px-4 py-3.5 shrink-0">
@@ -172,7 +176,7 @@ export default function FloatingChat() {
       </div>
 
       {/* Body */}
-      <div className="flex flex-1 flex-col overflow-hidden bg-[#050807]">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#050807]">
         <ChatMessages messages={messages} onRetry={handleSend} />
         <div className="border-t border-emerald-500/10 bg-white/[0.015]">
           <ChatInput onSend={handleSend} onCancel={() => controllerRef.current?.abort()} disabled={sending} />

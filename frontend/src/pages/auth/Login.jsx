@@ -392,7 +392,7 @@ export default function Login() {
   };
 
   return (
-    <div className="relative min-h-screen w-full flex items-center justify-center bg-[#070A08] px-4 py-10 overflow-hidden font-mono-ui">
+    <div className="relative flex min-h-[100dvh] w-full items-center justify-center overflow-x-clip bg-[#070A08] px-4 py-8 font-mono-ui sm:py-10">
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
         .font-mono-ui { font-family: 'IBM Plex Mono', monospace; }

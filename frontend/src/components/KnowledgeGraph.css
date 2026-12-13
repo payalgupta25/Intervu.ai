@@ -1,6 +1,7 @@
 .kg-page {
   width: 100%;
   height: 100vh;
+  height: 100dvh;
 
   background: #050505;
 
@@ -31,7 +32,7 @@
 
   align-items: center;
 
-  padding: 24px 32px;
+  padding: clamp(12px, 2vw, 24px) clamp(12px, 3vw, 32px);
 
   pointer-events: none;
 }
@@ -267,6 +268,7 @@
   width: 100%;
 
   height: 100vh;
+  height: 100dvh;
 
   display: flex;
 
@@ -275,4 +277,37 @@
   justify-content: center;
 
   color: #777;
+}
+
+@media (max-width: 640px) {
+  .kg-header {
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .kg-title {
+    max-width: calc(100vw - 24px);
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .kg-title small {
+    display: block;
+    margin: 3px 0 0;
+  }
+
+  .kg-node {
+    max-width: min(42vw, 180px);
+    min-width: 0;
+    padding: 8px 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    font-size: 11px;
+  }
+
+  .kg-root-node { font-size: 13px; }
+  .kg-leaf-node { font-size: 10px; }
+  .react-flow__minimap { display: none; }
 }

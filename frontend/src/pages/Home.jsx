@@ -98,7 +98,7 @@ export default function Home() {
   const initial = fullName?.[0]?.toUpperCase() || "U";
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden overflow-y-auto bg-[#050807] text-zinc-100 flex flex-col">
+    <div className="min-h-screen bg-[#050807] text-zinc-100 flex flex-col">
       <style>{`
         @keyframes blink { 50% { opacity: 0; } }
         @keyframes floatSlow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
@@ -133,7 +133,7 @@ export default function Home() {
       `}</style>
 
       {/* ================= NAVBAR ================= */}
-      <nav className="relative z-20 shrink-0 flex items-center justify-between px-6 sm:px-10 py-4 sm:py-5 border-b border-emerald-500/10 backdrop-blur-xl bg-black/20">
+      <nav className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-emerald-500/10 bg-black/20 px-3 py-4 backdrop-blur-xl sm:gap-3 sm:px-10 sm:py-5">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
             <Terminal size={16} className="text-emerald-400" />
@@ -180,7 +180,7 @@ export default function Home() {
       </nav>
 
       {/* ================= MAIN ================= */}
-      <main className="relative lg:flex-1 lg:flex lg:flex-col lg:justify-center lg:min-h-0 lg:overflow-hidden">
+      <main className="relative lg:flex-1 lg:flex lg:flex-col lg:justify-center lg:min-h-0">
         {/* Background */}
         <div className="absolute inset-0 scanline-grid opacity-60 pointer-events-none" />
         <div

@@ -30,7 +30,7 @@ export default function ChatInput({ onSend, onCancel, disabled }) {
   }
 
   return (
-    <div className="border-t border-emerald-400/10 bg-[#05080a] p-4">
+    <div className="shrink-0 border-t border-emerald-400/10 bg-[#05080a] p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4">
       <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-emerald-400/15 bg-white/[0.03] p-2 pl-4 shadow-[0_0_30px_rgba(52,211,153,0.05)] backdrop-blur-xl transition-all focus-within:border-emerald-400/40 focus-within:shadow-[0_0_30px_rgba(52,211,153,0.12)]">
         <textarea
           ref={textareaRef}
@@ -57,7 +57,7 @@ export default function ChatInput({ onSend, onCancel, disabled }) {
         )}
       </div>
 
-      <p className="mx-auto mt-2 max-w-3xl text-center font-mono text-[10px] tracking-wide text-slate-700">
+      <p className="mx-auto mt-2 hidden max-w-3xl text-center font-mono text-[10px] tracking-wide text-slate-700 sm:block">
         Enter to send · Shift + Enter for new line
       </p>
     </div>

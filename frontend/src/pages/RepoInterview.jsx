@@ -123,7 +123,7 @@ export default function RepoInterview() {
   const currentQ = questions[currentIndex];
 
   return (
-    <div className="relative min-h-screen bg-[#050505] text-white flex items-center justify-center p-4 sm:p-8 font-sans overflow-hidden">
+    <div className="relative min-h-screen bg-[#050505] text-white flex items-start justify-center p-3 pt-16 font-sans sm:p-6 sm:pt-20 lg:items-center lg:p-8">
       
       {/* Background Grid */}
       <div 
@@ -137,17 +137,17 @@ export default function RepoInterview() {
       {/* Top Left Exit Button */}
       <button 
         onClick={() => navigate('/repoanalyzer')}
-        className="absolute top-6 left-6 z-20 flex items-center gap-2 text-gray-500 hover:text-white transition-colors font-mono text-sm group"
+        className="absolute top-4 left-4 z-20 flex items-center gap-2 text-gray-500 hover:text-white transition-colors font-mono text-xs sm:top-6 sm:left-6 sm:text-sm group"
       >
         <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" /> 
         Exit Interview
       </button>
 
       {/* Main Container */}
-      <div className="relative z-10 w-full max-w-6xl h-[85vh] bg-[#0a0a0a]/90 backdrop-blur-xl border border-[#1f2937] rounded-3xl shadow-[0_0_50px_rgba(0,255,153,0.03)] flex flex-col md:flex-row overflow-hidden">
+      <div className="relative z-10 flex min-h-[calc(100dvh-5.5rem)] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[#1f2937] bg-[#0a0a0a]/90 shadow-[0_0_50px_rgba(0,255,153,0.03)] backdrop-blur-xl md:min-h-[min(85dvh,850px)] md:flex-row md:rounded-3xl">
         
         {/* Left Content Area (Question & Data) */}
-        <div className="flex-1 p-8 md:p-12 flex flex-col justify-between overflow-y-auto hide-scrollbar">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-between overflow-y-auto p-4 sm:p-6 md:p-8 xl:p-12 hide-scrollbar">
           <div>
             {/* Header Tags */}
             <div className="flex flex-wrap items-center justify-between gap-4 mb-10">

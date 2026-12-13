@@ -247,7 +247,7 @@ export default function Profile() {
           <ArrowLeft size={16} /> cd ../dashboard
         </button>
 
-        <div className="grid lg:grid-cols-[minmax(0,1fr)_400px] gap-14 items-start">
+        <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(300px,380px)] xl:gap-12">
           {/* ───────── LEFT: the briefing, written as sentences ───────── */}
           <main className="pb-28">
             <h1 style={serif} className="text-4xl md:text-6xl leading-[1.08] font-medium tracking-tight">

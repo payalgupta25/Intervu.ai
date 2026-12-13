@@ -18,7 +18,7 @@ export default function MessageBubble({ message, onRetry }) {
       )}
 
       <div
-        className={`max-w-2xl whitespace-pre-wrap rounded-2xl px-4 py-3 text-[15px] leading-relaxed ${
+        className={`min-w-0 max-w-[calc(100%-2.5rem)] break-words whitespace-pre-wrap rounded-2xl px-4 py-3 text-[15px] leading-relaxed sm:max-w-2xl ${
           isUser
             ? "rounded-br-sm bg-gradient-to-br from-emerald-400 to-emerald-500 font-medium text-slate-950 shadow-[0_4px_20px_rgba(52,211,153,0.25)]"
             : "rounded-bl-sm border border-white/[0.06] bg-white/[0.04] text-slate-200 backdrop-blur-sm"
