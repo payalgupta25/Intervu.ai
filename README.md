@@ -83,7 +83,7 @@ Follow these steps to get Intervu.ai up and running on your local machine.
 
 Before you begin, ensure you have the following installed:
 
-*   **Python 3.9+**
+*   **Python 3.11+** (required by the MCP server SDK)
 *   **Node.js 18+** & **npm** (or `yarn`)
 *   **Git**
 *   **Ollama** (Optional, for running local LLMs like `llama3`)
@@ -209,6 +209,12 @@ limited and their arguments are validated. The streaming endpoint sends progress
 steps and answer tokens to both chat views. Users can stop generation and retry a
 failed response. Tool access uses the authenticated chat owner's ID, not an ID
 selected by the model.
+
+The same three read-only lookups are also exposed as MCP tools at the backend's
+`/mcp` endpoint over Streamable HTTP. Personal-data tools require a valid Supabase
+access token in the `Authorization: Bearer ...` header and derive the user ID from
+that verified token. Set `MCP_ALLOWED_HOSTS` and `MCP_ALLOWED_ORIGINS` for the
+backend and frontend domains when deploying; local defaults allow localhost.
 
 ### LangSmith observability
 
