@@ -12,6 +12,7 @@ from db.interview_sessions import (
     get_latest_session,
     get_user_sessions,
 )
+from services.observability import langsmith_trace
 
 
 router = APIRouter(
@@ -60,10 +61,8 @@ async def start_interview(
             "invocation_type": "start",
         }
 
-        result = graph.invoke(
-            initial_state,
-            config=config
-        )
+        with langsmith_trace("interview_start", tags=["langgraph", "interview"]):
+            result = graph.invoke(initial_state, config=config)
 
         question_plan = result.get("question_plan") or {}
         questions_list = question_plan.get("questions", [])
@@ -109,16 +108,17 @@ async def submit_answer(
             }
         }
 
-        result = graph.invoke(
-            {
-                "session_id": request.session_id,
-                "question_id": request.question_id,
-                "candidate_answer": request.answer,
-                "status": "answer_received",
-                "invocation_type": "answer",
-            },
-            config=config,
-        )
+        with langsmith_trace("interview_answer", tags=["langgraph", "interview"]):
+            result = graph.invoke(
+                {
+                    "session_id": request.session_id,
+                    "question_id": request.question_id,
+                    "candidate_answer": request.answer,
+                    "status": "answer_received",
+                    "invocation_type": "answer",
+                },
+                config=config,
+            )
 
         question_plan = result.get("question_plan") or {}
         questions_list = question_plan.get("questions", [])

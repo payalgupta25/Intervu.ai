@@ -8,6 +8,9 @@ from typing import Any
 
 from dotenv import load_dotenv
 from groq import Groq
+from langsmith import traceable
+
+from services.observability import langsmith_trace, record_llm_usage
 
 load_dotenv()
 
@@ -24,6 +27,7 @@ def clean_json_string(text: str) -> str:
     return (match.group(0) if match else text).replace("\r\n", "\n").replace("\r", "\n")
 
 
+@traceable(name="Groq completion", run_type="llm")
 def _groq_completion(messages: list[dict[str, str]], *, json_mode: bool) -> str:
     if not GROQ_API_KEY:
         raise RuntimeError("GROQ_API_KEY is not configured")
@@ -31,9 +35,14 @@ def _groq_completion(messages: list[dict[str, str]], *, json_mode: bool) -> str:
     if json_mode:
         kwargs["response_format"] = {"type": "json_object"}
     response = Groq(api_key=GROQ_API_KEY, timeout=60.0, max_retries=0).chat.completions.create(**kwargs)
+    usage = response.usage
+    if usage:
+        record_llm_usage("groq", kwargs["model"], usage.prompt_tokens,
+                         usage.completion_tokens, usage.total_tokens)
     return response.choices[0].message.content or ""
 
 
+@traceable(name="Gemini completion", run_type="llm")
 def _gemini_completion(messages: list[dict[str, str]], *, json_mode: bool) -> str:
     if not GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY is not configured")
@@ -54,6 +63,12 @@ def _gemini_completion(messages: list[dict[str, str]], *, json_mode: bool) -> st
         response = client.models.generate_content(
             model=GEMINI_MODEL, contents=transcript, config=config
         )
+    usage = response.usage_metadata
+    if usage:
+        record_llm_usage("gemini", GEMINI_MODEL,
+                         getattr(usage, "prompt_token_count", None),
+                         getattr(usage, "candidates_token_count", None),
+                         getattr(usage, "total_token_count", None))
     if not response.text:
         raise RuntimeError("Gemini returned an empty response")
     return response.text
@@ -89,7 +104,8 @@ def _generate(messages: list[dict[str, str]], *, json_mode: bool) -> str:
 
 
 def generate_llm_text(messages: list[dict[str, str]]) -> str:
-    return _generate(messages, json_mode=False)
+    with langsmith_trace("direct_llm_text", tags=["llm", "direct-provider"]):
+        return _generate(messages, json_mode=False)
 
 
 def generate_llm_json(prompt: str, system_prompt: str = "You are a helpful assistant.") -> dict:
@@ -97,4 +113,5 @@ def generate_llm_json(prompt: str, system_prompt: str = "You are a helpful assis
         {"role": "system", "content": system_prompt + " Return only valid JSON."},
         {"role": "user", "content": prompt},
     ]
-    return json.loads(clean_json_string(_generate(messages, json_mode=True)))
+    with langsmith_trace("direct_llm_json", tags=["llm", "direct-provider"]):
+        return json.loads(clean_json_string(_generate(messages, json_mode=True)))

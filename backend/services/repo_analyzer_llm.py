@@ -3,6 +3,7 @@ import os
 import time
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import SystemMessage, HumanMessage
+from services.observability import langsmith_trace
 
 def format_sse(data_dict):
     """Helper function to format strings for React's EventSource/fetch reader"""
@@ -75,7 +76,8 @@ def analyze_repo_structure_stream(repo_files: dict):
         
         try:
             messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_prompt)]
-            response = llm.invoke(messages)
+            with langsmith_trace("repository_analysis_batch", tags=["llm", "repository-analysis"]):
+                response = llm.invoke(messages)
             content = response.content.strip()
 
             if content.startswith("```json"): content = content[7:]

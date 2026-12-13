@@ -7,11 +7,13 @@ from time import perf_counter
 from pydantic import BaseModel, Field
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
+from langsmith import traceable
 
 from config import supabase
 from .knowledge import retrieve_product_knowledge
 from .llm import get_agent_chat_model
 from .prompts import SYSTEM_PROMPT
+from services.observability import langsmith_trace
 
 logger = logging.getLogger(__name__)
 MAX_AGENT_STEPS = 4
@@ -72,6 +74,7 @@ def _message_content(content):
     return str(content or "")
 
 
+@traceable(name="Intervu chat agent", run_type="chain")
 def chat_agent_events(user_id, history):
     """Yield progress, selected tool steps, and answer tokens for a chat request."""
     tools = _make_tools(user_id)
@@ -94,6 +97,11 @@ def chat_agent_events(user_id, history):
         else:
             messages.append(HumanMessage(content=content))
 
+    with langsmith_trace("chat_agent", tags=["chat", "agent"]):
+        yield from _run_chat_agent(user_id, history, messages, tools, tool_map, model)
+
+
+def _run_chat_agent(user_id, history, messages, tools, tool_map, model):
     yield {"type": "status", "message": "Understanding your question"}
     started = perf_counter()
     tool_count = 0

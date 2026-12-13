@@ -13,7 +13,8 @@ pydantic
 openai
 requests
 gitpython
-langchain-core
+langchain-core>=1.6.11,<2.0.0
+langsmith>=0.14.9,<1.0.0
 langchain-google-genai
 langchain-groq
 langgraph

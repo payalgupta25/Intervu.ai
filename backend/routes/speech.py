@@ -5,12 +5,23 @@ from pydantic import BaseModel
 from groq import Groq
 import edge_tts
 from dotenv import load_dotenv
+from langsmith import traceable
+from services.observability import langsmith_trace
 
 load_dotenv()
 router = APIRouter(prefix="/speech", tags=["speech"])
 
 # Initialize Groq client
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+
+
+@traceable(name="Groq speech transcription", run_type="llm")
+def transcribe_with_groq(filename, contents):
+    return client.audio.transcriptions.create(
+        file=(filename, contents),
+        model="whisper-large-v3",
+        response_format="json",
+    )
 
 class TTSPayload(BaseModel):
     text: str
@@ -23,11 +34,8 @@ async def transcribe_audio(file: UploadFile = File(...)):
         filename = file.filename or "recording.webm"
         
         # Pass file bytes directly to Groq Whisper API
-        transcription = client.audio.transcriptions.create(
-            file=(filename, contents),
-            model="whisper-large-v3",
-            response_format="json",
-        )
+        with langsmith_trace("speech_transcription", tags=["speech", "transcription"]):
+            transcription = transcribe_with_groq(filename, contents)
         
         text = transcription.text.strip()
         return {

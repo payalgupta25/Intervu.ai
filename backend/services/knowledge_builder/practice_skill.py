@@ -312,6 +312,7 @@ def canonicalize_skill(skill: str) -> str:
 import traceback
 import logging
 from time import perf_counter
+from services.observability import langsmith_trace
 from fastapi import HTTPException
 from config import supabase
 from services.knowledge_builder.graph import knowledge_graph
@@ -364,7 +365,8 @@ def practice_skill(skill: str):
         print(f"[DEBUG 1 WARNING] Cache query failed: {cache_err}")
 
     try:
-        result = knowledge_graph.invoke({"skill": skill_key})
+        with langsmith_trace("skill_question_generation", tags=["langgraph", "question-generation"]):
+            result = knowledge_graph.invoke({"skill": skill_key})
         merged_bank = result["merged_bank"]
         print(f"[DEBUG] Knowledge graph workflow completed in {perf_counter() - started:.2f}s.")
     except Exception as e:
@@ -391,17 +393,18 @@ def practice_skill_events(skill: str):
             return
 
         result = {}
-        for event in knowledge_graph.stream(
-            {"skill": skill_key}, stream_mode="debug"
-        ):
-            event_type = event.get("type")
-            payload = event.get("payload", {})
-            if event_type == "task":
-                yield {"type": "node_started", "node": payload.get("name")}
-            elif event_type == "task_result":
-                node = payload.get("name")
-                result.update(payload.get("result") or {})
-                yield {"type": "node_completed", "node": node}
+        with langsmith_trace("skill_question_generation", tags=["langgraph", "question-generation"]):
+            for event in knowledge_graph.stream(
+                {"skill": skill_key}, stream_mode="debug"
+            ):
+                event_type = event.get("type")
+                payload = event.get("payload", {})
+                if event_type == "task":
+                    yield {"type": "node_started", "node": payload.get("name")}
+                elif event_type == "task_result":
+                    node = payload.get("name")
+                    result.update(payload.get("result") or {})
+                    yield {"type": "node_completed", "node": node}
 
         yield {
             "type": "complete",

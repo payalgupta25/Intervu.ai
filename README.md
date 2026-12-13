@@ -210,6 +210,30 @@ steps and answer tokens to both chat views. Users can stop generation and retry 
 failed response. Tool access uses the authenticated chat owner's ID, not an ID
 selected by the model.
 
+### LangSmith observability
+
+LangSmith tracing is optional and runs from the backend only. The application
+creates traces for the chat agent, interview LangGraph, skill-question LangGraph,
+repository analysis, and direct Groq/Gemini calls used by resume and question
+generation. Trace text and binary content are redacted before upload, while field
+structure, message roles, model and tool names, timings, and provider errors remain
+available for debugging.
+
+To enable it during development:
+
+1. Create a LangSmith account and an API key in its settings.
+2. Put the key in `backend/.env` as `LANGSMITH_API_KEY` (never in the frontend).
+3. Set `LANGSMITH_TRACING=true`, `LANGSMITH_AGENT_ID=default`, and
+   `LANGSMITH_AGENT_ENVIRONMENT=local` in that file. Use `production` for the
+   deployed backend. Do not set `LANGSMITH_PROJECT` alongside the agent settings.
+4. Restart the FastAPI backend.
+5. Open the `default` agent in LangSmith, choose the matching environment, and run
+   chat, interview, resume, repository, or skill-question flows to see their traces.
+
+If tracing is disabled or no key is set, the app continues to work without sending
+traces. For LangSmith Cloud in the US region, set `LANGSMITH_ENDPOINT` to
+`https://api.smith.langchain.com`; use your account's regional endpoint otherwise.
+
 ### Backend (FastAPI & Python)
 
 The `backend` acts as the intelligent core of Intervu.ai, orchestrating all AI services and data management:

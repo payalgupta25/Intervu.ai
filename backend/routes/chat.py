@@ -8,6 +8,7 @@ from models.chat import ChatResponse, CreateChatRequest, SendMessageRequest
 from config import supabase
 from services.chatbot.chatbot import process_chat_message, fetch_and_validate_chat_ownership
 from services.chatbot.agent import chat_agent_events
+from services.observability import langsmith_trace
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -124,17 +125,18 @@ def send_message_stream(chat_id: str, payload: SendMessageRequest, authorization
 
     def events():
         try:
-            for event in chat_agent_events(str(chat_record["user_id"]), history):
-                if event["type"] == "complete":
-                    answer = event["answer"]
-                    supabase.table("messages").insert({
-                        "chat_id": chat_id, "role": "assistant", "content": answer,
-                    }).execute()
-                    update_payload = {"updated_at": datetime.now(timezone.utc).isoformat()}
-                    if chat_record.get("title") == "New Chat":
-                        update_payload["title"] = " ".join(cleaned_message.split()[:6])[:50]
-                    supabase.table("chats").update(update_payload).eq("id", chat_id).execute()
-                yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+            with langsmith_trace("chat_agent_request", tags=["chat", "agent"]):
+                for event in chat_agent_events(str(chat_record["user_id"]), history):
+                    if event["type"] == "complete":
+                        answer = event["answer"]
+                        supabase.table("messages").insert({
+                            "chat_id": chat_id, "role": "assistant", "content": answer,
+                        }).execute()
+                        update_payload = {"updated_at": datetime.now(timezone.utc).isoformat()}
+                        if chat_record.get("title") == "New Chat":
+                            update_payload["title"] = " ".join(cleaned_message.split()[:6])[:50]
+                        supabase.table("chats").update(update_payload).eq("id", chat_id).execute()
+                    yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
         except Exception:
             # Avoid leaking database/provider details to the browser.
             yield f"data: {json.dumps({'type': 'error', 'message': 'The assistant could not complete this message. Please try again.'})}\n\n"
