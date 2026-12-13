@@ -1,6 +1,5 @@
 """Small, user-scoped tool-calling agent for the existing Intervu.ai chat."""
 
-import json
 import logging
 from time import perf_counter
 
@@ -9,10 +8,13 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langchain_core.tools import tool
 from langsmith import traceable
 
-from config import supabase
-from .knowledge import retrieve_product_knowledge
 from .llm import get_agent_chat_model
 from .prompts import SYSTEM_PROMPT
+from .tools import (
+    search_intervu_help as search_product_help,
+    search_user_repositories,
+    search_user_resume,
+)
 from services.observability import langsmith_trace
 
 logger = logging.getLogger(__name__)
@@ -34,34 +36,17 @@ def _make_tools(user_id):
     @tool("search_my_resume", args_schema=SearchArgs)
     def search_my_resume(query: str) -> str:
         """Search the authenticated user's saved resume for relevant skills, experience, or projects."""
-        response = (supabase.table("resume_data").select("parsed_json, resume_text")
-                    .eq("user_id", user_id).limit(1).execute())
-        rows = response.data or []
-        if not rows:
-            return "No resume has been saved to this user's account."
-        row = rows[0]
-        content = row.get("parsed_json") or row.get("resume_text") or ""
-        if not content:
-            return "The saved resume has no readable content."
-        if not isinstance(content, str):
-            content = json.dumps(content, ensure_ascii=False, default=str)
-        return content[:7000]
+        return search_user_resume(user_id, query)
 
     @tool("search_my_repository_analyses", args_schema=SearchArgs)
     def search_my_repository_analyses(query: str) -> str:
         """Look up the authenticated user's saved GitHub repository analyses and project details."""
-        response = (supabase.table("repo_analyses").select("repo_url, analysis_data, created_at")
-                    .eq("user_id", user_id).order("created_at", desc=True).limit(5).execute())
-        rows = response.data or []
-        if not rows:
-            return "No repository analyses have been saved to this user's account."
-        return json.dumps(rows, ensure_ascii=False, default=str)[:9000]
+        return search_user_repositories(user_id, query)
 
     @tool("search_intervu_help", args_schema=SearchArgs)
     def search_intervu_help(query: str) -> str:
         """Find verified information about Intervu.ai features and how to use the website."""
-        result = retrieve_product_knowledge(query)
-        return result or "The product reference does not contain a relevant answer. Do not guess product details."
+        return search_product_help(query)
 
     return [search_my_resume, search_my_repository_analyses, search_intervu_help]
 

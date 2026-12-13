@@ -7,6 +7,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 import traceback
 import logging
+from contextlib import asynccontextmanager
 
 from routes.speech import router as speech_router
 from routes.questions import router as questions_router
@@ -15,6 +16,7 @@ from routes.chat import router as chat_router
 from routes.interview import router as interview_router
 from routes.test import router as test_router
 from routes.mock import router as mock_router
+from services.chatbot.mcp_server import mcp, mcp_app
 
 from services.resume_parser import extract_resume_text
 from services.resume_llm import generate_resume_json
@@ -43,7 +45,13 @@ if not SUPABASE_URL or not SUPABASE_KEY:
  
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app):
+    async with mcp.session_manager.run():
+        yield
+
+
+app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
 
@@ -89,6 +97,8 @@ app.include_router(mock_router)
 app.include_router(interview_router)
 
 app.include_router(test_router)
+
+app.mount("/mcp", mcp_app)
 
 @app.get("/")
 def home():

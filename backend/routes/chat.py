@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Header
 from fastapi.responses import StreamingResponse
 from models.chat import ChatResponse, CreateChatRequest, SendMessageRequest
 from config import supabase
+from services.auth import AuthenticationError, get_authenticated_user_id
 from services.chatbot.chatbot import process_chat_message, fetch_and_validate_chat_ownership
 from services.chatbot.agent import chat_agent_events
 from services.observability import langsmith_trace
@@ -34,16 +35,13 @@ def validate_user_id(user_id: str) -> None:
 def require_authenticated_user(authorization: str | None, claimed_user_id: str) -> str:
     """Verify the Supabase access token and reject mismatched client user IDs."""
     validate_user_id(claimed_user_id)
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(status_code=401, detail="Authentication required")
-    token = authorization[7:].strip()
     try:
-        auth_user = supabase.auth.get_user(token).user
-    except Exception:
-        raise HTTPException(status_code=401, detail="Invalid or expired session")
-    if not auth_user or str(auth_user.id) != claimed_user_id:
+        authenticated_user_id = get_authenticated_user_id(authorization)
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    if authenticated_user_id != claimed_user_id:
         raise HTTPException(status_code=403, detail="User identity does not match session")
-    return str(auth_user.id)
+    return authenticated_user_id
 
 
 @router.post("/new")
