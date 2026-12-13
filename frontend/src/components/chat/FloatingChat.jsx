@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Terminal, X, Maximize2, Circle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import ChatMessages from "./ChatMessages";
@@ -7,7 +7,7 @@ import {
   createChat,
   getMessages,
   getWidgetChatStorageKey,
-  sendMessage,
+  streamMessage,
 } from "../../lib/chatService";
 
 export default function FloatingChat() {
@@ -16,6 +16,7 @@ export default function FloatingChat() {
   const [messages, setMessages] = useState([]);
   const [sending, setSending] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const controllerRef = useRef(null);
 
   const navigate = useNavigate();
 
@@ -69,27 +70,42 @@ export default function FloatingChat() {
       role: "user",
       content,
     };
+    const assistantId = `assistant-${Date.now()}`;
 
     // 1. Instantly render user message on screen
-    setMessages((prev) => [...prev, optimisticUserMessage]);
+    setMessages((prev) => [...prev, optimisticUserMessage, {
+      id: assistantId, role: "assistant", content: "", steps: [],
+      statusMessage: "Thinking", streaming: true,
+    }]);
     setSending(true);
+    const controller = new AbortController();
+    controllerRef.current = controller;
 
     try {
-      const result = await sendMessage(currentChatId, content);
-
-      // 2. Append AI response from backend
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `assistant-${Date.now()}`,
-          ...result.assistant_message,
-        },
-      ]);
+      await streamMessage(currentChatId, content, (event) => {
+        setMessages((prev) => prev.map((item) => {
+          if (item.id !== assistantId) return item;
+          if (event.type === "status") return { ...item, statusMessage: event.message };
+          if (event.type === "step") {
+            const steps = item.steps.filter((step) => step.tool !== event.tool);
+            return { ...item, steps: [...steps, event] };
+          }
+          if (event.type === "token") return { ...item, content: item.content + event.text };
+          if (event.type === "complete") return { ...item, content: event.answer, streaming: false, statusMessage: "Done" };
+          return item;
+        }));
+      }, controller.signal);
     } catch (err) {
-      console.error("Failed to send message:", err);
-      // Rollback user message on failure
-      setMessages((prev) => prev.filter((m) => m.id !== optimisticUserMessage.id));
+      if (err.name === "AbortError") {
+        setMessages((prev) => prev.map((item) => item.id === assistantId
+          ? { ...item, streaming: false, statusMessage: "Generation stopped" } : item));
+      } else {
+        console.error("Failed to send message:", err);
+        setMessages((prev) => prev.map((item) => item.id === assistantId
+          ? { ...item, streaming: false, error: err.message, retryContent: content, statusMessage: "Could not finish" } : item));
+      }
     } finally {
+      controllerRef.current = null;
       setSending(false);
     }
   }
@@ -157,9 +173,9 @@ export default function FloatingChat() {
 
       {/* Body */}
       <div className="flex flex-1 flex-col overflow-hidden bg-[#050807]">
-        <ChatMessages messages={messages} sending={sending} />
+        <ChatMessages messages={messages} onRetry={handleSend} />
         <div className="border-t border-emerald-500/10 bg-white/[0.015]">
-          <ChatInput onSend={handleSend} disabled={sending} />
+          <ChatInput onSend={handleSend} onCancel={() => controllerRef.current?.abort()} disabled={sending} />
         </div>
       </div>
     </div>

@@ -144,6 +144,13 @@ export default function Home() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          {/* Agent */}
+          <button
+            onClick={() => navigate("/chat")}
+            className="pl-3 pr-3 border border-emerald-500/50 p-1 rounded-xl"
+          >
+            🤖 Agent
+          </button>
           {/* Profile */}
           <button
             onClick={() => navigate("/profile")}

@@ -2,12 +2,12 @@ import { useEffect, useRef } from "react";
 import MessageBubble from "./MessageBubble";
 import "./Chattheme.css";
 
-export default function ChatMessages({ messages, sending }) {
+export default function ChatMessages({ messages, onRetry }) {
   const bottomRef = useRef(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, sending]);
+  }, [messages]);
 
   return (
     <div className="relative flex-1 overflow-y-auto bg-[#05080a]">
@@ -31,24 +31,12 @@ export default function ChatMessages({ messages, sending }) {
         ) : (
           <div className="space-y-5">
             {messages.map((message, idx) => (
-              <MessageBubble key={message.id || message.created_at || idx} message={message} />
+              <MessageBubble key={message.id || message.created_at || idx} message={message} onRetry={onRetry} />
             ))}
             <div ref={bottomRef} />
           </div>
         )}
 
-        {sending && (
-          <div className="chat-fade-in mt-5 flex items-center gap-3">
-            <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/10">
-              <span className="chat-orb-glow h-2 w-2 rounded-full bg-emerald-400" />
-            </div>
-            <div className="flex items-center gap-1 rounded-2xl rounded-bl-sm border border-white/[0.06] bg-white/[0.04] px-4 py-3">
-              <span className="chat-dot h-1.5 w-1.5 rounded-full bg-emerald-400" style={{ animationDelay: "0s" }} />
-              <span className="chat-dot h-1.5 w-1.5 rounded-full bg-emerald-400" style={{ animationDelay: "0.2s" }} />
-              <span className="chat-dot h-1.5 w-1.5 rounded-full bg-emerald-400" style={{ animationDelay: "0.4s" }} />
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

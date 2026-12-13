@@ -101,6 +101,43 @@ export async function sendMessage(chatId, content) {
   return response.json();
 }
 
+export async function streamMessage(chatId, content, onEvent, signal) {
+  const user_id = await getUserId();
+  const response = await fetch(`${API}/chat/${chatId}/message/stream`, {
+    method: "POST",
+    headers: await getAuthHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ user_id, content }),
+    signal,
+  });
+
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    throw new Error(errData.detail || "Failed to send message");
+  }
+  if (!response.body) throw new Error("Streaming is not available in this browser.");
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let completed = false;
+  while (true) {
+    const { value, done } = await reader.read();
+    buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+    const events = buffer.split("\n\n");
+    buffer = events.pop() || "";
+    for (const rawEvent of events) {
+      const line = rawEvent.split("\n").find((part) => part.startsWith("data: "));
+      if (!line) continue;
+      const event = JSON.parse(line.slice(6));
+      onEvent(event);
+      if (event.type === "error") throw new Error(event.message || "The assistant could not complete this message.");
+      if (event.type === "complete") completed = true;
+    }
+    if (done) break;
+  }
+  if (!completed) throw new Error("The response ended before the assistant finished.");
+}
+
 export async function deleteChat(chatId) {
   const user_id = await getUserId();
 

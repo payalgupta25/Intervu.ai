@@ -1,18 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import ChatSidebar from "./ChatSidebar";
 import ChatMessages from "./ChatMessages";
 import ChatInput from "./ChatInput";
-import { getChats, getMessages, createChat, sendMessage, deleteChat } from "../../lib/chatService";
+import { getChats, getMessages, createChat, streamMessage, deleteChat } from "../../lib/chatService";
 
 export default function ChatLayout() {
+  const location = useLocation();
+  const requestedChatId = location.state?.chatId;
   const [chats, setChats] = useState([]);
   const [selectedChat, setSelectedChat] = useState(null);
   const [messages, setMessages] = useState([]);
   const [sending, setSending] = useState(false);
+  const controllerRef = useRef(null);
 
   useEffect(() => {
-    loadChats({ selectFirst: true });
-  }, []);
+    loadChats({ selectFirst: true, chatId: requestedChatId });
+  }, [requestedChatId]);
 
   useEffect(() => {
     if (selectedChat) {
@@ -26,13 +30,22 @@ export default function ChatLayout() {
   // Pass `{ selectFirst: true }` for the one place we actually want that
   // (initial mount), so sending a message doesn't silently reset your
   // current chat back to the top of the list.
-  async function loadChats({ selectFirst = false } = {}) {
+  async function loadChats({ selectFirst = false, chatId = null } = {}) {
     try {
-      const data = await getChats();
+      let data = await getChats();
       setChats(data);
 
-      if (selectFirst && data.length > 0) {
-        setSelectedChat(data[0]);
+      if (selectFirst) {
+        const preferredChat = chatId && data.find((chat) => chat.id === chatId);
+        const firstChat = preferredChat || data[0];
+        if (firstChat) {
+          setSelectedChat(firstChat);
+        } else {
+          const newChat = await createChat();
+          data = [newChat];
+          setChats(data);
+          setSelectedChat(newChat);
+        }
       }
     } catch (err) {
       console.error(err);
@@ -85,27 +98,42 @@ export default function ChatLayout() {
       role: "user",
       content,
     };
+    const assistantId = `assistant-${Date.now()}`;
 
-    setMessages((prev) => [...prev, optimisticUserMessage]);
+    setMessages((prev) => [...prev, optimisticUserMessage, {
+      id: assistantId, role: "assistant", content: "", steps: [],
+      statusMessage: "Thinking", streaming: true,
+    }]);
     setSending(true);
+    const controller = new AbortController();
+    controllerRef.current = controller;
 
     try {
-      const result = await sendMessage(selectedChat.id, content);
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `assistant-${Date.now()}`,
-          ...result.assistant_message,
-        },
-      ]);
+      await streamMessage(selectedChat.id, content, (event) => {
+        setMessages((prev) => prev.map((item) => {
+          if (item.id !== assistantId) return item;
+          if (event.type === "status") return { ...item, statusMessage: event.message };
+          if (event.type === "step") {
+            const steps = item.steps.filter((step) => step.tool !== event.tool);
+            return { ...item, steps: [...steps, event] };
+          }
+          if (event.type === "token") return { ...item, content: item.content + event.text };
+          if (event.type === "complete") return { ...item, content: event.answer, streaming: false, statusMessage: "Done" };
+          return item;
+        }));
+      }, controller.signal);
 
       // Refresh sidebar titles without stealing focus from the current chat
       await loadChats();
     } catch (err) {
       console.error(err);
-      setMessages((prev) => prev.filter((m) => m.id !== optimisticUserMessage.id));
+      setMessages((prev) => prev.map((item) => item.id === assistantId
+        ? err.name === "AbortError"
+          ? { ...item, streaming: false, statusMessage: "Generation stopped" }
+          : { ...item, streaming: false, error: err.message, retryContent: content, statusMessage: "Could not finish" }
+        : item));
     } finally {
+      controllerRef.current = null;
       setSending(false);
     }
   }
@@ -121,8 +149,8 @@ export default function ChatLayout() {
       />
 
       <div className="flex flex-1 flex-col">
-        <ChatMessages messages={messages} sending={sending} />
-        <ChatInput onSend={handleSend} disabled={sending} />
+        <ChatMessages messages={messages} onRetry={handleSend} />
+        <ChatInput onSend={handleSend} onCancel={() => controllerRef.current?.abort()} disabled={sending} />
       </div>
     </div>
   );

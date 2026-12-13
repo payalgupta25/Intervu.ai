@@ -18,4 +18,4 @@ class CreateChatRequest(BaseModel):
 
 class SendMessageRequest(BaseModel):
     user_id: str = Field(..., description="Valid User UUID")
-    content: str = Field(..., min_length=1, description="Message content")
+    content: str = Field(..., min_length=1, max_length=4000, description="Message content")

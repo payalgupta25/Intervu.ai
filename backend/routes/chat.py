@@ -1,9 +1,13 @@
+import json
 import time
+from datetime import datetime, timezone
 from typing import List, Dict, Any
 from fastapi import APIRouter, HTTPException, Query, Header
+from fastapi.responses import StreamingResponse
 from models.chat import ChatResponse, CreateChatRequest, SendMessageRequest
 from config import supabase
 from services.chatbot.chatbot import process_chat_message, fetch_and_validate_chat_ownership
+from services.chatbot.agent import chat_agent_events
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -99,4 +103,43 @@ def send_message(chat_id: str, payload: SendMessageRequest, authorization: str |
         user_id=user_id,
         chat_id=chat_id,
         message=payload.content,
+    )
+
+
+@router.post("/{chat_id}/message/stream")
+def send_message_stream(chat_id: str, payload: SendMessageRequest, authorization: str | None = Header(default=None)):
+    user_id = require_authenticated_user(authorization, payload.user_id)
+    cleaned_message = payload.content.strip()
+    if not cleaned_message:
+        raise HTTPException(status_code=400, detail="Message cannot be empty")
+
+    chat_record = fetch_and_validate_chat_ownership(chat_id, user_id)
+    supabase.table("messages").insert({
+        "chat_id": chat_id, "role": "user", "content": cleaned_message,
+    }).execute()
+    rows = (supabase.table("messages").select("role, content")
+            .eq("chat_id", chat_id).order("created_at", desc=True)
+            .limit(11).execute().data or [])
+    history = list(reversed(rows))
+
+    def events():
+        try:
+            for event in chat_agent_events(str(chat_record["user_id"]), history):
+                if event["type"] == "complete":
+                    answer = event["answer"]
+                    supabase.table("messages").insert({
+                        "chat_id": chat_id, "role": "assistant", "content": answer,
+                    }).execute()
+                    update_payload = {"updated_at": datetime.now(timezone.utc).isoformat()}
+                    if chat_record.get("title") == "New Chat":
+                        update_payload["title"] = " ".join(cleaned_message.split()[:6])[:50]
+                    supabase.table("chats").update(update_payload).eq("id", chat_id).execute()
+                yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+        except Exception:
+            # Avoid leaking database/provider details to the browser.
+            yield f"data: {json.dumps({'type': 'error', 'message': 'The assistant could not complete this message. Please try again.'})}\n\n"
+
+    return StreamingResponse(
+        events(), media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

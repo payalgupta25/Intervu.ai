@@ -202,6 +202,14 @@ The widget's session storage key is also user-specific, so switching accounts in
 same browser does not reuse another account's chat ID. The same existing Supabase
 tables remain the source of truth for profile, resume, and repository data.
 
+The existing chat uses a small tool-calling agent. The model can choose among
+read-only tools for the signed-in user's resume, saved repository analyses, and
+product help; general questions can be answered without a tool. Tool calls are
+limited and their arguments are validated. The streaming endpoint sends progress
+steps and answer tokens to both chat views. Users can stop generation and retry a
+failed response. Tool access uses the authenticated chat owner's ID, not an ID
+selected by the model.
+
 ### Backend (FastAPI & Python)
 
 The `backend` acts as the intelligent core of Intervu.ai, orchestrating all AI services and data management:
