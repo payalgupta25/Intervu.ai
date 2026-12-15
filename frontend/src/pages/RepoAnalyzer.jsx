@@ -4,6 +4,51 @@ import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabaseClient'; // Apna sahi path check kar lena
 import RepoInterview from './RepoInterview.jsx'; // Apna sahi path check kar lena
 
+async function consumeRepoAnalysisStream(response, onEvent) {
+  if (!response.body) throw new Error('The server did not open the analysis stream.');
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+
+  const dispatch = (eventText) => {
+    const dataText = eventText
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.slice(5).trimStart())
+      .join('\n');
+    if (!dataText) return;
+    let event;
+    try {
+      event = JSON.parse(dataText);
+    } catch {
+      throw new Error('The server sent an invalid analysis update. Please retry.');
+    }
+    onEvent(event);
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+      buffer = buffer.replace(/\r\n/g, '\n');
+      let separator;
+      while ((separator = buffer.indexOf('\n\n')) !== -1) {
+        dispatch(buffer.slice(0, separator));
+        buffer = buffer.slice(separator + 2);
+      }
+      if (done) {
+        if (buffer.trim()) dispatch(buffer);
+        break;
+      }
+    }
+  } catch (error) {
+    try { await reader.cancel(); } catch {}
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 const RepoAnalyzer = () => {
   const [repoUrl, setRepoUrl] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -80,62 +125,45 @@ const RepoAnalyzer = () => {
       const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
       const response = await fetch(`${API}/github/analyze/stream`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token,
+        },
         body: JSON.stringify({ 
           repo_url: repoUrl,
           user_id: session.user.id
         }),
       });
 
-      if (!response.ok) throw new Error(`Server Error: ${response.status}`);
-
-      toast.success('Connection established! Reading data stream...', { id: loadingToastId });
-      
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder("utf-8");
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value);
-        const lines = chunk.split('\n');
-
-        for (const line of lines) {
-          if (!line.trim()) continue; 
-
-          try {
-            const jsonString = line.startsWith('data: ') ? line.substring(6) : line;
-            const data = JSON.parse(jsonString);
-
-            const msgType = data.type || (data.error ? 'error' : 'progress');
-            const msgText = data.message || data.error || JSON.stringify(data);
-
-            if (msgType === 'progress') {
-              setTerminalLogs((prev) => [...prev, msgText]);
-            } 
-            else if (msgType === 'error') {
-              toast.error(`Error: ${msgText}`);
-              setIsAnalyzing(false);
-              return;
-            }
-            else if (msgType === 'complete') {
-              setTerminalLogs((prev) => [...prev, '[Success] Analysis Complete!']);
-              toast.success('Repository saved to your Vault!');
-              setIsAnalyzing(false);
-              
-              // NAYI REPO SAVE HOTE HI LIST UPDATE KARO!
-              fetchSavedRepos();
-              setRepoUrl(''); // Input clear kardo
-            }
-          } catch (err) {
-             // Silently ignore incomplete chunks
-          }
-        }
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => ({}));
+        throw new Error(errorBody.detail || `Repository analysis failed (${response.status}).`);
       }
+
+      let completed = false;
+      await consumeRepoAnalysisStream(response, (data) => {
+        const message = data.message || data.error || 'Repository analysis update';
+        if (data.type === 'progress') {
+          setTerminalLogs((previous) => [...previous, message]);
+        } else if (data.type === 'error') {
+          throw new Error(message);
+        } else if (data.type === 'complete') {
+          completed = true;
+          setTerminalLogs((previous) => [...previous, `[Success] ${message}`]);
+          if (data.data?.partial) {
+            toast(message, { id: loadingToastId, icon: '⚠️' });
+          } else {
+            toast.success(message, { id: loadingToastId });
+          }
+          fetchSavedRepos();
+          setRepoUrl('');
+        }
+      });
+      if (!completed) throw new Error('The analysis stream ended before the repository was saved. Please retry.');
     } catch (error) {
-      toast.error(`Connection failed: Backend is not responding!`, { id: loadingToastId });
-      setTerminalLogs((prev) => [...prev, `[Fatal Error] ${error.message}`]);
+      toast.error(error.message || 'Repository analysis failed.', { id: loadingToastId });
+      setTerminalLogs((previous) => [...previous, `[Error] ${error.message || 'Repository analysis failed.'}`]);
+    } finally {
       setIsAnalyzing(false);
     }
   };

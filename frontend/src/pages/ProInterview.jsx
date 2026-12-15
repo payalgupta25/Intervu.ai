@@ -899,7 +899,7 @@ export default function ProInterview() {
                     // <Bot size={58} className="animate-pulse" />
                   ) : (
                     // <Bot size={58} className="text-zinc-400"/>
-                    <img src="image.png" alt="" h-58 w-58/>
+                    <img src="image.png" alt="" h-55 w-55/>
                     // <Volume2 size={36} className="text-zinc-400" />
                   )}
                 </div>

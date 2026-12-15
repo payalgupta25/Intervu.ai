@@ -113,7 +113,8 @@ OLLAMA_MODEL="llama3" # e.g., llama3, mistral
 GROQ_MODEL="llama3-8b-8192" # e.g., llama3-8b-8192, mixtral-8x7b-32768
 GROQ_API_KEY="YOUR_GROQ_API_KEY"
 
-GEMINI_MODEL="gemini-pro" # e.g., gemini-pro
+GEMINI_MODEL="gemini-3.5-flash-lite" # Shared default for Gemini-backed features
+GEMINI_REPO_MODEL="gemini-3.5-flash-lite" # Optional; repository analysis defaults to this model
 GEMINI_API_KEY="YOUR_GEMINI_API_KEY"
 
 # External Services
