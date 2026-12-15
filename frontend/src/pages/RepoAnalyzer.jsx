@@ -189,7 +189,7 @@ const RepoAnalyzer = () => {
         }}
       ></div>
 
-      <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pb-8 pt-16 sm:p-8 sm:pt-20">
+      <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pb-8 pt-10 sm:p-8 sm:pt-12">
         
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#00ff99]/20 bg-[#00ff99]/5 text-[#00ff99] text-xs font-mono mb-8 backdrop-blur-sm">
           <span className="w-1.5 h-1.5 rounded-full bg-[#00ff99] animate-pulse"></span>

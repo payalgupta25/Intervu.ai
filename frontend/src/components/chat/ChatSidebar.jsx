@@ -14,8 +14,8 @@ export default function ChatSidebar({
 }) {
   return (
     <>
-    {mobileOpen && <button type="button" aria-label="Close chat history" onClick={onClose} className="fixed inset-0 z-30 bg-black/60 md:hidden" />}
-    <div className={`fixed inset-y-0 left-0 z-40 flex h-[100dvh] w-[min(18rem,85vw)] flex-col overflow-hidden border-r border-emerald-400/10 bg-[#060a09] transition-transform duration-200 md:relative md:z-auto md:h-full md:w-72 md:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}>
+    {mobileOpen && <button type="button" aria-label="Close chat history" onClick={onClose} className="fixed inset-0 z-40 bg-black/60 md:hidden" />}
+    <div className={`fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-[min(18rem,85vw)] flex-col overflow-hidden border-r border-emerald-400/10 bg-[#060a09] transition-transform duration-200 md:relative md:z-auto md:h-full md:w-72 md:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}>
       {/* ambient glow */}
       <div className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-emerald-400/10 blur-[80px]" />
       {/* faint scanline texture */}

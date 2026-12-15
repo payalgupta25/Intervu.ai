@@ -10,6 +10,7 @@ import {
   CircleCheck,
 } from "lucide-react";
 import jsPDF from "jspdf";
+import { supabase } from "../lib/supabaseClient";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
@@ -36,11 +37,17 @@ export default function SkillPractice() {
   const [bank, setBank] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadingMessage, setLoadingMessage] = useState("Loading questions...");
-      const [graphProgress, setGraphProgress] = useState({});
+  const [graphProgress, setGraphProgress] = useState({});
   const [error, setError] = useState("");
 
   const [current, setCurrent] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const [progressSaveState, setProgressSaveState] = useState("idle");
+  const [skillProgress, setSkillProgress] = useState({
+    visitedQuestionIds: [],
+    loaded: false,
+    accessToken: null,
+  });
 
   // --------------------------------------------------
   // FETCH QUESTIONS
@@ -55,9 +62,12 @@ export default function SkillPractice() {
       setBank(null);
       setCurrent(0);
       setRevealed(false);
+      setProgressSaveState("idle");
+      setSkillProgress({ visitedQuestionIds: [], loaded: false, accessToken: null });
       setError("");
 
       try {
+        let loadedBank = null;
         // Check the cache first so the loading copy reflects what the server is doing.
         const statusResponse = await fetch(
           `${API}/practice/status/${encodeURIComponent(skill)}`,
@@ -66,65 +76,108 @@ export default function SkillPractice() {
         if (statusResponse.ok) {
           const status = await statusResponse.json();
           if (status.cached) {
-            setBank(status);
-            return;
+            loadedBank = status;
           }
         }
 
-        setLoadingMessage("Generating questions...");
-        setGraphProgress({});
-        const response = await fetch(
-          `${API}/practice/generate/${encodeURIComponent(skill)}`,
-          {
-            signal: controller.signal,
-          }
-        );
-
-        if (!response.ok) {
-          const body = await response.text().catch(() => "");
-
-          throw new Error(
-            `Failed to fetch questions (${response.status}): ${body}`
+        if (!loadedBank) {
+          setLoadingMessage("Generating questions...");
+          setGraphProgress({});
+          const response = await fetch(
+            `${API}/practice/generate/${encodeURIComponent(skill)}`,
+            { signal: controller.signal }
           );
-        }
 
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-        let completed = false;
+          if (!response.ok) {
+            const body = await response.text().catch(() => "");
 
-        while (true) {
-          const { value, done } = await reader.read();
-          buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
-          const messages = buffer.split("\n\n");
-          buffer = messages.pop() || "";
-
-          for (const message of messages) {
-            const line = message.split("\n").find((part) => part.startsWith("data: "));
-            if (!line) continue;
-            const event = JSON.parse(line.slice(6));
-            if (event.type === "node_started" || event.type === "node_completed") {
-              const state = event.type === "node_started" ? "running" : "completed";
-              setGraphProgress((previous) => ({ ...previous, [event.node]: state }));
-            } else if (event.type === "error") {
-              throw new Error(event.message || "Question generation failed.");
-            } else if (event.type === "complete") {
-              setGraphProgress((previous) => ({
-                ...previous,
-                build_graph: "completed",
-                graph_questions: "completed",
-                discover_sources: "completed",
-                extract_sources: "completed",
-                merge_and_save: "completed",
-              }));
-              setBank(event.data);
-              completed = true;
-            }
+            throw new Error(
+              `Failed to fetch questions (${response.status}): ${body}`
+            );
           }
 
-          if (done) break;
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+          let completed = false;
+
+          while (true) {
+            const { value, done } = await reader.read();
+            buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+            const messages = buffer.split("\n\n");
+            buffer = messages.pop() || "";
+
+            for (const message of messages) {
+              const line = message.split("\n").find((part) => part.startsWith("data: "));
+              if (!line) continue;
+              const event = JSON.parse(line.slice(6));
+              if (event.type === "node_started" || event.type === "node_completed") {
+                const state = event.type === "node_started" ? "running" : "completed";
+                setGraphProgress((previous) => ({ ...previous, [event.node]: state }));
+              } else if (event.type === "error") {
+                throw new Error(event.message || "Question generation failed.");
+              } else if (event.type === "complete") {
+                setGraphProgress((previous) => ({
+                  ...previous,
+                  build_graph: "completed",
+                  graph_questions: "completed",
+                  discover_sources: "completed",
+                  extract_sources: "completed",
+                  merge_and_save: "completed",
+                }));
+                loadedBank = event.data;
+                completed = true;
+              }
+            }
+
+            if (done) break;
+          }
+          if (!completed) throw new Error("Question generation ended before returning questions.");
         }
-        if (!completed) throw new Error("Question generation ended before returning questions.");
+
+        if (!loadedBank) throw new Error("No question bank was returned for this skill.");
+        if (controller.signal.aborted) return;
+
+        setBank(loadedBank);
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.access_token) {
+          setSkillProgress({ visitedQuestionIds: [], loaded: true, accessToken: null });
+          return;
+        }
+
+        const bankQuestions = loadedBank.question_bank?.questions ?? loadedBank.questions ?? [];
+        let saved = null;
+        try {
+          const progressResponse = await fetch(
+            `${API}/practice/progress?skills=${encodeURIComponent(skill.trim().toLowerCase())}`,
+            { signal: controller.signal, headers: { Authorization: `Bearer ${session.access_token}` } }
+          );
+          if (progressResponse.ok) {
+            const progressResult = await progressResponse.json();
+            saved = progressResult.progress?.[skill.trim().toLowerCase()];
+          }
+        } catch (progressError) {
+          if (progressError.name === "AbortError") throw progressError;
+          console.warn("Could not restore skill progress:", progressError);
+        }
+        const validIds = new Set(bankQuestions.map((question) => question.question_id).filter(Boolean));
+        const visitedQuestionIds = (saved?.visited_question_ids || []).filter((id) => validIds.has(id));
+        let resumeIndex = 0;
+        if (saved && bankQuestions.length) {
+          const lastIndex = saved.last_question_id
+            ? bankQuestions.findIndex((question) => question.question_id === saved.last_question_id)
+            : -1;
+          const baseIndex = lastIndex >= 0
+            ? lastIndex
+            : Math.min(saved.last_index || 0, bankQuestions.length - 1);
+          const visited = new Set(visitedQuestionIds);
+          resumeIndex = Array.from({ length: bankQuestions.length }, (_, offset) =>
+            (baseIndex + offset + 1) % bankQuestions.length
+          ).find((index) => !visited.has(bankQuestions[index].question_id)) ?? 0;
+        }
+        if (controller.signal.aborted) return;
+        setCurrent(resumeIndex);
+        setSkillProgress({ visitedQuestionIds, loaded: true, accessToken: session.access_token });
       } catch (err) {
         if (err.name !== "AbortError") {
           console.error(err);
@@ -157,10 +210,68 @@ export default function SkillPractice() {
     bank?.question_bank?.total_questions ?? questions.length;
 
   const item = questions[current];
+  const visitedIds = skillProgress.visitedQuestionIds;
+  const visitedSet = useMemo(() => new Set(visitedIds), [visitedIds]);
+  const visitedCount = visitedSet.size;
+  const currentQuestionId = item?.question_id;
 
   const progressPct = questions.length
-    ? Math.round(((current + 1) / questions.length) * 100)
+    ? Math.round((visitedCount / questions.length) * 100)
     : 0;
+
+  useEffect(() => {
+    if (!skillProgress.loaded || !currentQuestionId || visitedSet.has(currentQuestionId)) return;
+    setSkillProgress((previous) => ({
+      ...previous,
+      visitedQuestionIds: [...previous.visitedQuestionIds, currentQuestionId],
+    }));
+  }, [skillProgress.loaded, currentQuestionId, visitedSet]);
+
+  useEffect(() => {
+    if (!skillProgress.loaded || !skillProgress.accessToken || !questions.length) return undefined;
+    const payload = {
+      visited_question_ids: skillProgress.visitedQuestionIds,
+      last_question_id: currentQuestionId || null,
+      last_index: current,
+      total_questions: questions.length,
+    };
+    const save = async (keepalive = false, reportStatus = false) => {
+      if (reportStatus) setProgressSaveState("saving");
+      try {
+        const response = await fetch(`${API}/practice/progress/${encodeURIComponent(skill)}`, {
+        method: "PUT",
+        keepalive,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${skillProgress.accessToken}`,
+        },
+        body: JSON.stringify(payload),
+        });
+        if (!response.ok) {
+          const detail = await response.text().catch(() => "");
+          throw new Error(`Progress save failed (${response.status})${detail ? `: ${detail}` : ""}`);
+        }
+        if (reportStatus) setProgressSaveState("saved");
+      } catch (saveError) {
+        console.error("Could not save skill progress:", saveError);
+        if (reportStatus) setProgressSaveState("error");
+      }
+    };
+    let timerFired = false;
+    const timer = window.setTimeout(() => {
+      timerFired = true;
+      void save(false, true);
+    }, 450);
+    const saveOnExit = () => { void save(true); };
+    window.addEventListener("pagehide", saveOnExit);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pagehide", saveOnExit);
+      // A route change unmounts this page without firing pagehide. Flush a
+      // pending debounce so leaving quickly cannot discard the last question.
+      if (!timerFired) void save();
+    };
+  }, [skillProgress.loaded, skillProgress.accessToken, skillProgress.visitedQuestionIds, currentQuestionId, current, questions.length, skill]);
 
   // --------------------------------------------------
   // NAVIGATION
@@ -171,6 +282,13 @@ export default function SkillPractice() {
 
     setCurrent(index);
     setRevealed(false);
+    const questionId = questions[index]?.question_id;
+    if (questionId && !visitedSet.has(questionId)) {
+      setSkillProgress((previous) => ({
+        ...previous,
+        visitedQuestionIds: [...previous.visitedQuestionIds, questionId],
+      }));
+    }
   }
 
   function nextQuestion() {
@@ -528,6 +646,26 @@ export default function SkillPractice() {
 
                 </div>
 
+                <div className="mt-6 max-w-xl">
+                  <div
+                    className="h-1 overflow-hidden rounded-full bg-white/[.08]"
+                    role="progressbar"
+                    aria-label="Questions visited"
+                    aria-valuemin={0}
+                    aria-valuemax={questions.length}
+                    aria-valuenow={visitedCount}
+                  >
+                    <div
+                      className="h-full rounded-full bg-emerald-400 transition-[width] duration-500"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                  <div className="mt-2 flex justify-between font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                    <span>{visitedCount} visited</span>
+                    <span>{Math.max(0, questions.length - visitedCount)} remaining</span>
+                  </div>
+                </div>
+
                 {/* QUESTION */}
 
                 <div className="pt-12 md:pt-16">
@@ -860,12 +998,12 @@ export default function SkillPractice() {
                     <div>
 
                       <p className="text-[10px] uppercase tracking-[0.18em] text-slate-600">
-                        Progress
+                        Questions visited
                       </p>
 
                       <p className="mt-2 text-2xl font-bold tracking-tight text-white">
 
-                        {String(current + 1).padStart(2, "0")}
+                        {String(visitedCount).padStart(2, "0")}
 
                         <span className="ml-1 text-sm font-normal text-slate-600">
                           / {totalQuestions}
@@ -880,6 +1018,16 @@ export default function SkillPractice() {
                     </span>
 
                   </div>
+
+                  <p className="mt-3 text-[10px] text-slate-600">
+                    You’re on question {current + 1}. Next time, practice resumes at the next unvisited question.
+                  </p>
+
+                  <p aria-live="polite" className={`mt-2 text-[10px] ${progressSaveState === "error" ? "text-red-400" : "text-slate-600"}`}>
+                    {progressSaveState === "saving" && "Saving progress…"}
+                    {progressSaveState === "saved" && "Progress saved"}
+                    {progressSaveState === "error" && "Progress could not be saved. Check your connection and backend."}
+                  </p>
 
                   <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/[0.06]">
 

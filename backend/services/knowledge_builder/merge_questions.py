@@ -1,4 +1,12 @@
 # backend/services/knowledge_builder/merge_questions.py
+import hashlib
+
+
+def stable_question_id(question: str) -> str:
+    normalized = " ".join(question.casefold().split())
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:20]
+
+
 def merge_question_banks(graph_bank, website_bank):
     seen = set()
     merged = []
@@ -22,6 +30,7 @@ def merge_question_banks(graph_bank, website_bank):
 
             merged.append({
                 **q,
+                "question_id": stable_question_id(question),
                 "source": source_name,
             })
 

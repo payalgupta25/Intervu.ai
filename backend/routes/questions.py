@@ -4,7 +4,7 @@ import traceback
 import json
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -20,6 +20,7 @@ from services.resume_section_questions import (
     get_smart_categories,
     is_skills_heading,
 )
+from services.auth import AuthenticationError, get_authenticated_user_id
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +35,71 @@ class ResumeSectionRequest(BaseModel):
     section_name: str = Field(min_length=1, max_length=120)
     question_count: int = Field(default=20, ge=15, le=20)
     regenerate: bool = Field(default=False)
+
+
+class SkillProgressUpdate(BaseModel):
+    visited_question_ids: list[str] = Field(default_factory=list, max_length=1000)
+    last_question_id: Optional[str] = Field(default=None, max_length=64)
+    last_index: int = Field(default=0, ge=0, le=1000)
+    total_questions: int = Field(default=0, ge=0, le=1000)
+
+
+def authenticated_skill_progress_user(authorization: str | None) -> str:
+    try:
+        return get_authenticated_user_id(authorization)
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+@router.get("/progress")
+def get_skill_progress(
+    skills: list[str] = Query(default=[]),
+    authorization: str | None = Header(default=None),
+):
+    user_id = authenticated_skill_progress_user(authorization)
+    skill_keys = list(dict.fromkeys(skill.strip().lower() for skill in skills if skill.strip()))
+    if not skill_keys:
+        return {"progress": {}}
+    try:
+        response = (
+            supabase.table("user_skill_progress")
+            .select("skill_key, visited_question_ids, last_question_id, last_index, total_questions")
+            .eq("user_id", user_id)
+            .in_("skill_key", skill_keys)
+            .execute()
+        )
+        return {"progress": {row["skill_key"]: row for row in (response.data or [])}}
+    except Exception as exc:
+        logger.exception("Could not load skill progress")
+        raise HTTPException(status_code=500, detail="Could not load practice progress") from exc
+
+
+@router.put("/progress/{skill:path}")
+def save_skill_progress(
+    skill: str,
+    payload: SkillProgressUpdate,
+    authorization: str | None = Header(default=None),
+):
+    user_id = authenticated_skill_progress_user(authorization)
+    skill_key = skill.strip().lower()
+    if not skill_key or len(skill_key) > 120:
+        raise HTTPException(status_code=400, detail="A valid skill name is required")
+    progress = {
+        "user_id": user_id,
+        "skill_key": skill_key,
+        "visited_question_ids": list(dict.fromkeys(payload.visited_question_ids)),
+        "last_question_id": payload.last_question_id,
+        "last_index": payload.last_index,
+        "total_questions": payload.total_questions,
+    }
+    try:
+        response = supabase.table("user_skill_progress").upsert(
+            progress, on_conflict="user_id,skill_key"
+        ).execute()
+        return {"success": True, "progress": (response.data or [progress])[0]}
+    except Exception as exc:
+        logger.exception("Could not save skill progress for %s", skill_key)
+        raise HTTPException(status_code=500, detail="Could not save practice progress") from exc
 
 
 @router.get("/categories/{user_id}")

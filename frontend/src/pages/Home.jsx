@@ -2,10 +2,8 @@ import {
   FileText,
   GitBranch,
   Sparkles,
-  Terminal,
   ChevronRight,
   Circle,
-  Power,
 } from "lucide-react";
 
 import { supabase } from "../lib/supabaseClient";
@@ -90,15 +88,8 @@ export default function Home() {
     loadUser();
   }, []);
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate("/");
-  };
-
-  const initial = fullName?.[0]?.toUpperCase() || "U";
-
   return (
-    <div className="min-h-screen bg-[#050807] text-zinc-100 flex flex-col">
+    <div className="min-h-[calc(100dvh-4rem)] bg-[#050807] text-zinc-100 flex flex-col">
       <style>{`
         @keyframes blink { 50% { opacity: 0; } }
         @keyframes floatSlow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
@@ -131,53 +122,6 @@ export default function Home() {
         .glow-border:hover::before { opacity: 1; }
         ::selection { background: rgba(62,207,106,0.35); }
       `}</style>
-
-      {/* ================= NAVBAR ================= */}
-      <nav className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-emerald-500/10 bg-black/20 px-3 py-4 backdrop-blur-xl sm:gap-3 sm:px-10 sm:py-5">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-            <Terminal size={16} className="text-emerald-400" />
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-            Intervu<span className="text-emerald-400">.ai</span>
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Agent */}
-          <button
-            onClick={() => navigate("/chat")}
-            className="pl-3 pr-3 border border-emerald-500/50 p-1 rounded-xl"
-          >
-            🤖 Agent
-          </button>
-          {/* Profile */}
-          <button
-            onClick={() => navigate("/profile")}
-            className="group flex items-center gap-2 pl-2 pr-3 sm:pr-4 py-2 rounded-xl border border-emerald-500/15 hover:border-emerald-500/30 hover:bg-emerald-500/[0.06] transition-all duration-200"
-          >
-            <span className="w-7 h-7 rounded-full bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-xs font-bold text-emerald-300 group-hover:scale-105 transition-transform">
-              {initial}
-            </span>
-            <span className="hidden sm:inline text-sm text-zinc-300 max-w-[110px] truncate">
-              {fullName}
-            </span>
-          </button>
-
-          {/* Thematic logout: terminal "kill session" */}
-          <button
-            onClick={handleLogout}
-            title="End session"
-            className="group flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl border border-red-500/20 bg-red-500/[0.06] text-red-400 hover:bg-red-500/15 hover:border-red-500/35 transition-all duration-200 font-mono"
-          >
-            <Power
-              size={15}
-              className="group-hover:rotate-180 transition-transform duration-500"
-            />
-            <span className="hidden sm:inline text-sm">exit(0)</span>
-          </button>
-        </div>
-      </nav>
 
       {/* ================= MAIN ================= */}
       <main className="relative lg:flex-1 lg:flex lg:flex-col lg:justify-center lg:min-h-0">

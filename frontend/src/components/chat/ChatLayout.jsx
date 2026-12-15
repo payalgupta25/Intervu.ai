@@ -141,7 +141,7 @@ export default function ChatLayout() {
   }
 
   return (
-    <div className="flex h-[100dvh] min-h-0 w-full overflow-hidden bg-slate-950">
+    <div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full overflow-hidden bg-slate-950">
       <ChatSidebar
         chats={chats}
         selectedChat={selectedChat}

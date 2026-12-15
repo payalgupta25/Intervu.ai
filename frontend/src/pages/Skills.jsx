@@ -112,6 +112,7 @@ export default function Skills() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [skillProgress, setSkillProgress] = useState({});
 
   useEffect(() => {
     let mounted = true;
@@ -127,6 +128,28 @@ export default function Skills() {
         );
 
         setSkills(filteredSkills);
+
+        if (filteredSkills.length) {
+          void (async () => {
+            try {
+              const { data: { session } } = await supabase.auth.getSession();
+              if (session?.access_token && mounted) {
+                const params = new URLSearchParams();
+                filteredSkills.forEach((skill) => params.append("skills", skill.trim().toLowerCase()));
+                const response = await fetch(
+                  `${import.meta.env.VITE_API_URL || "http://localhost:8000"}/practice/progress?${params}`,
+                  { headers: { Authorization: `Bearer ${session.access_token}` } }
+                );
+                if (response.ok && mounted) {
+                  const result = await response.json();
+                  setSkillProgress(result.progress || {});
+                }
+              }
+            } catch (progressError) {
+              console.warn("Could not load skill practice progress:", progressError);
+            }
+          })();
+        }
 
         // Sync filtered technical skills back to resume_data so database and downstream services stay clean
         if (parsedResume && Array.isArray(parsedResume.skills)) {
@@ -257,7 +280,12 @@ export default function Skills() {
 
         {filteredSkills.length ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredSkills.map((skill, index) => (
+            {filteredSkills.map((skill, index) => {
+              const progress = skillProgress[skill.trim().toLowerCase()];
+              const visitedCount = progress?.visited_question_ids?.length || 0;
+              const total = progress?.total_questions || 0;
+              const percent = total ? Math.min(100, Math.round((visitedCount / total) * 100)) : 0;
+              return (
               <article key={skill} className="group relative overflow-hidden rounded-2xl border border-white/[.09] bg-[#0a0d0b] p-5 transition duration-200 hover:-translate-y-1 hover:border-emerald-400/35 hover:bg-[#0c110e]">
                 <div className="pointer-events-none absolute -right-8 -top-10 text-emerald-400/[.035] transition-transform duration-300 group-hover:scale-110"><Code2 size={150} strokeWidth={1} /></div>
                 <div className="relative mb-8 flex items-center justify-between">
@@ -265,12 +293,29 @@ export default function Skills() {
                   <span className="font-mono text-[10px] tracking-widest text-slate-600">{String(index + 1).padStart(2, "0")}</span>
                 </div>
                 <h2 className="relative min-h-14 text-xl font-semibold text-slate-100">{skill}</h2>
+                <div className="relative mt-4">
+                  <div className="mb-2 flex items-center justify-between font-mono text-[10px] text-slate-500">
+                    <span>{total > 0 ? `${visitedCount} / ${total} visited` : "No questions visited yet"}</span>
+                    {total > 0 && <span>{percent}%</span>}
+                  </div>
+                  <div
+                    className="h-1 overflow-hidden rounded-full bg-white/[.07]"
+                    role="progressbar"
+                    aria-label={`${skill} questions visited`}
+                    aria-valuemin={0}
+                    aria-valuemax={total || 1}
+                    aria-valuenow={visitedCount}
+                  >
+                    <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${percent}%` }} />
+                  </div>
+                </div>
                 <div className="relative mt-5 flex gap-2 border-t border-white/[.07] pt-4">
-                  <button onClick={() => navigate(`/practice/skills/${encodeURIComponent(skill)}`)} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-400 px-3 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-300">Practice <ChevronRight size={16} /></button>
+                  <button onClick={() => navigate(`/practice/skills/${encodeURIComponent(skill)}`)} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-400 px-3 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-300">{visitedCount ? "Continue practice" : "Practice"} <ChevronRight size={16} /></button>
                   <button onClick={() => handleGraph(skill)} aria-label={`Explore ${skill} concept map`} title="Explore concept map" className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:border-emerald-400/30 hover:bg-emerald-400/[.06] hover:text-emerald-300"><Braces size={17} /><span className="hidden xl:inline">Map</span></button>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-white/10 bg-white/[.02] px-6 py-16 text-center">

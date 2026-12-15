@@ -106,7 +106,7 @@ from services.knowledge_builder.concept_graph import build_concept_graph
 from services.knowledge_builder.graph_ques import generate_questions
 from services.knowledge_builder.interview_sources import discover_interview_sources
 from services.knowledge_builder.interview_ques import extract_from_sources
-from services.knowledge_builder.merge_questions import merge_question_banks
+from services.knowledge_builder.merge_questions import merge_question_banks, stable_question_id
 
 # logger = logging.getLogger(__name__)
 
@@ -325,6 +325,22 @@ def canonicalize_skill(skill: str) -> str:
     return skill.strip().lower()
 
 
+def _question_bank_with_ids(question_bank: dict) -> dict:
+    """Add stable IDs when reading banks generated before IDs were persisted."""
+    bank = dict(question_bank or {})
+    questions = bank.get("questions") or []
+    bank["questions"] = [
+        {
+            **question,
+            "question_id": stable_question_id(str(question.get("question") or "").strip()),
+        }
+        for question in questions
+        if isinstance(question, dict) and str(question.get("question") or "").strip()
+    ]
+    bank["total_questions"] = len(bank["questions"])
+    return bank
+
+
 def get_cached_practice_skill(skill: str):
     """Return the cached response, or None when generation is needed."""
     skill_key = canonicalize_skill(skill)
@@ -338,7 +354,7 @@ def get_cached_practice_skill(skill: str):
     if not existing.data:
         return None
     row = existing.data[0]
-    question_bank = row.get("question_bank") or {}
+    question_bank = _question_bank_with_ids(row.get("question_bank") or {})
     if not question_bank.get("questions"):
         return None
     return {
@@ -377,7 +393,7 @@ def practice_skill(skill: str):
     print("--- DEBUG END SUCCESS ---\n")
     return {
         "skill_name": skill,
-        "question_bank": merged_bank,
+        "question_bank": _question_bank_with_ids(merged_bank),
         "sources": result.get("sources", []),
         "cached": False
     }
@@ -410,7 +426,7 @@ def practice_skill_events(skill: str):
             "type": "complete",
             "data": {
                 "skill_name": skill,
-                "question_bank": result.get("merged_bank", {}),
+                "question_bank": _question_bank_with_ids(result.get("merged_bank", {})),
                 "sources": result.get("sources", []),
                 "cached": False,
             },
