@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { toast } from "react-hot-toast";
+import InterviewFlowPanel from "./InterviewFlowPanel";
 import {
   ArrowLeft,
   Sparkles,
@@ -21,7 +22,6 @@ import {
   Award,
   Mic,
   MicOff,
-  Volume2,
   VolumeX,
   Play,
   Square,
@@ -646,105 +646,71 @@ export default function ProInterview() {
   // -------------------------------------------------------------
   if (screen === "lobby") {
     return (
-      <div className="min-h-screen bg-[#050807] text-zinc-100 flex flex-col relative overflow-hidden font-sans">
-        {/* Background Gradients */}
-        <div
-          className="pointer-events-none fixed inset-0 opacity-[0.08]"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, #00ff99 1px, transparent 1px), linear-gradient(to bottom, #00ff99 1px, transparent 1px)",
-            backgroundSize: "44px 44px",
-          }}
-        />
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[350px] bg-emerald-500/10 blur-[150px] rounded-full pointer-events-none" />
+      <div className="min-h-screen bg-[#070809] text-zinc-100 flex flex-col relative overflow-x-hidden font-sans">
+        <div className="pointer-events-none absolute -top-48 left-1/2 h-[420px] w-[780px] -translate-x-1/2 rounded-full bg-emerald-400/[.055] blur-[140px]" />
 
         {/* Top Navbar */}
-        <nav className="relative z-10 flex items-center justify-between px-6 sm:px-10 py-5 border-b border-emerald-500/15 bg-black/40 backdrop-blur-md">
+        <nav className="relative z-10 flex items-center justify-between border-b border-white/[.07] bg-black/30 px-4 py-4 backdrop-blur-md sm:px-8">
           <button
             onClick={() => navigate("/dashboard")}
-            className="flex items-center gap-2 text-zinc-400 hover:text-white transition-colors text-sm font-mono group"
+            className="group flex items-center gap-2 text-xs text-zinc-400 transition-colors hover:text-white sm:text-sm"
           >
             <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
             Back to Dashboard
           </button>
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-mono text-xs text-emerald-400 font-semibold tracking-wider uppercase">
-              Pro Voice Technical Arena
-            </span>
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+            <span className="font-mono text-[10px] font-medium uppercase tracking-[.16em] text-zinc-400 sm:text-xs">Pro interview</span>
           </div>
         </nav>
 
         {/* Lobby Content */}
-        <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-6 max-w-4xl mx-auto text-center">
-          {/* Eyebrow */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 text-xs font-mono text-emerald-300 mb-6 shadow-[0_0_20px_rgba(0,255,153,0.15)]">
-            <Sparkles size={14} className="text-emerald-400" />
-            <span>Autonomous Voice-Driven Multi-Turn AI Mock Interview</span>
-          </div>
-
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight mb-4">
-            Simulate A Real <span className="text-emerald-400">Technical Voice Interview</span>
-          </h1>
-
-          <p className="text-zinc-400 text-base sm:text-lg max-w-2xl leading-relaxed mb-5">
-            Pure conversational voice experience. The AI interviewer speaks questions aloud, you respond, and LangGraph evaluates in real time.
-          </p>
-
-          {/* Candidate Context Briefing Card */}
-          <div className="w-full bg-[#0a0f0c] border border-emerald-500/20 rounded-2xl p-4 sm:p-8 mb-6 text-left shadow-2xl">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-emerald-500/15">
-              <div>
-                <span className="text-xs font-mono text-zinc-500 uppercase tracking-widest block mb-1">
-                  Candidate Session Profile
-                </span>
-                <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                  {profile?.full_name || user?.email?.split("@")[0] || "Candidate"}
-                </h3>
+        <main className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pb-12 pt-10 sm:px-8 sm:pt-14">
+          <section className="grid items-center gap-8 border-b border-white/[.07] pb-10 lg:grid-cols-[1.15fr_.85fr] lg:gap-16 lg:pb-14">
+            <div className="max-w-3xl">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200/15 bg-emerald-200/[.045] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[.15em] text-emerald-100/80">
+                <Sparkles size={13} /> Voice mock interview
               </div>
-              <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 px-3.5 py-2 rounded-xl">
-                <Brain size={18} className="text-emerald-400" />
-                <span className="font-mono text-sm text-emerald-300 font-semibold">
-                  Role: {targetDomain || "Backend Engineer"}
-                </span>
+              <h1 className="text-4xl font-semibold leading-[1.08] tracking-[-.045em] text-white sm:text-5xl lg:text-6xl">
+                A technical interview that <span className="text-emerald-300">adapts to your answers.</span>
+              </h1>
+              <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
+                Practice out loud with questions shaped by your resume and projects. The interviewer evaluates each answer, then decides whether to probe deeper or move on.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10px] uppercase tracking-[.12em] text-zinc-500">
+                <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-emerald-300" /> Personalized context</span>
+                <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-zinc-500" /> Voice-first practice</span>
+                <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-zinc-500" /> Adaptive follow-ups</span>
               </div>
             </div>
 
-            {/* Checklist of what the Graph executes */}
-            <div className="grid sm:grid-cols-3 gap-4 pt-6">
-              <div className="flex items-start gap-3">
-                <Volume2 size={18} className="text-emerald-400 shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="text-sm font-semibold text-zinc-200">Voice-Only Delivery</h4>
-                  <p className="text-xs text-zinc-500 mt-1">Questions are spoken aloud naturally like a real human technical round.</p>
-                </div>
+            <aside className="rounded-2xl border border-white/[.09] bg-[#0c0e0f] p-5 shadow-[0_24px_70px_rgba(0,0,0,.28)] sm:p-6">
+              <div className="flex items-center justify-between border-b border-white/[.07] pb-4">
+                <span className="font-mono text-[10px] uppercase tracking-[.16em] text-zinc-500">Session setup</span>
+                <span className="rounded-full border border-emerald-200/15 bg-emerald-200/[.05] px-2.5 py-1 font-mono text-[9px] text-emerald-200">READY</span>
               </div>
-              <div className="flex items-start gap-3">
-                <Mic size={18} className="text-emerald-400 shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="text-sm font-semibold text-zinc-200">Microphone Answering</h4>
-                  <p className="text-xs text-zinc-500 mt-1">Speak your architecture solutions naturally. Groq Whisper transcribes accurately.</p>
+              <div className="pt-5">
+                <p className="text-xs text-zinc-500">Candidate</p>
+                <p className="mt-1 text-lg font-semibold text-white">{profile?.full_name || user?.email?.split("@")[0] || "Candidate"}</p>
+                <div className="mt-4 flex items-start gap-3 rounded-xl border border-white/[.07] bg-white/[.02] p-3.5">
+                  <Brain size={17} className="mt-0.5 shrink-0 text-emerald-200" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-zinc-500">Interview role</p>
+                    <p className="mt-1 text-sm font-medium text-zinc-200">{targetDomain || "Backend Engineer"}</p>
+                  </div>
                 </div>
+                <p className="mt-3 text-xs leading-5 text-zinc-500">Uses your saved resume and repository analysis when available.</p>
+                <button
+                  onClick={handleStartSession}
+                  className="group mt-5 inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-emerald-300 px-5 py-3.5 text-sm font-semibold text-[#07100b] transition hover:bg-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-200/60 focus:ring-offset-2 focus:ring-offset-[#0c0e0f]"
+                >
+                  <Zap size={17} className="fill-current transition-transform group-hover:rotate-12" /> Start interview <ChevronRight size={17} className="transition-transform group-hover:translate-x-1" />
+                </button>
               </div>
-              <div className="flex items-start gap-3">
-                <ShieldCheck size={18} className="text-emerald-400 shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="text-sm font-semibold text-zinc-200">Stateful Evaluation</h4>
-                  <p className="text-xs text-zinc-500 mt-1">LangGraph scores clarity, accuracy, and dynamically fires adaptive follow-ups.</p>
-                </div>
-              </div>
-            </div>
-          </div>
+            </aside>
+          </section>
 
-          {/* Start Session CTA */}
-          <button
-            onClick={handleStartSession}
-            className="group relative inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-emerald-400 text-black font-extrabold text-base sm:text-lg hover:bg-emerald-300 transition-all duration-200 shadow-[0_0_35px_rgba(0,255,153,0.3)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-          >
-            <Zap size={20} className="fill-black text-black group-hover:rotate-12 transition-transform" />
-            <span>Start Voice Interview Session</span>
-            <ChevronRight size={20} className="group-hover:translate-x-1 transition-transform" />
-          </button>
+          <InterviewFlowPanel onStart={handleStartSession} />
         </main>
       </div>
     );
