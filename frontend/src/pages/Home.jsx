@@ -10,6 +10,7 @@ import { supabase } from "../lib/supabaseClient";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import DashboardTelemetry from "../components/DashboardTelemetry";
 
 /* ----------------------------------------------------------------
    Signature element: a typed "prompt" that cycles through the
@@ -124,7 +125,7 @@ export default function Home() {
       `}</style>
 
       {/* ================= MAIN ================= */}
-      <main className="relative lg:flex-1 lg:flex lg:flex-col lg:justify-center lg:min-h-0">
+      <main className="relative flex-1 flex flex-col">
         {/* Background */}
         <div className="absolute inset-0 scanline-grid opacity-60 pointer-events-none" />
         <div
@@ -168,8 +169,8 @@ export default function Home() {
         </section>
 
         {/* CARDS */}
-        <section className="relative z-10 px-6 sm:px-10 pb-8 lg:pb-8 lg:flex-1 lg:min-h-0">
-          <div className="grid md:grid-cols-3 gap-5 lg:gap-6 h-full">
+        <section className="relative z-10 px-6 sm:px-10 pb-6">
+          <div className="grid md:grid-cols-3 gap-5 lg:gap-6">
             {/* Resume */}
             <div
               className="glow-border rise-in group relative p-6 rounded-2xl bg-[#080B09] border border-emerald-500/10 hover:border-emerald-500/25 transition-all duration-300 hover:-translate-y-1.5 flex flex-col"
@@ -250,6 +251,9 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {/* TELEMETRY STATS */}
+        <DashboardTelemetry />
       </main>
     </div>
   );

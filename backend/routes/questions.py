@@ -58,16 +58,15 @@ def get_skill_progress(
 ):
     user_id = authenticated_skill_progress_user(authorization)
     skill_keys = list(dict.fromkeys(skill.strip().lower() for skill in skills if skill.strip()))
-    if not skill_keys:
-        return {"progress": {}}
     try:
-        response = (
+        query = (
             supabase.table("user_skill_progress")
             .select("skill_key, visited_question_ids, last_question_id, last_index, total_questions")
             .eq("user_id", user_id)
-            .in_("skill_key", skill_keys)
-            .execute()
         )
+        if skill_keys:
+            query = query.in_("skill_key", skill_keys)
+        response = query.execute()
         return {"progress": {row["skill_key"]: row for row in (response.data or [])}}
     except Exception as exc:
         logger.exception("Could not load skill progress")
